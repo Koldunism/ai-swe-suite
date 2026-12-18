@@ -26,7 +26,7 @@
                                                          "context-mode",
                                                          "server",
                                                          "--agent",
-                                                         "antigravity"
+                                                         "gemini"
                                                      ],
                                             "description":  "Sandbox local + SQLite FTS5 para evitar que logs de tests/builds saturen el contexto"
                                         },
