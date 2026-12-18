@@ -87,12 +87,7 @@ if ($SkipAgentShield) {
 } else {
     $Npx = Get-Command npx -ErrorAction SilentlyContinue
     if ($Npx) {
-        Push-Location $Root
-        try {
-            & cmd /c "npx -y ecc-agentshield scan"
-        } finally {
-            Pop-Location
-        }
+        & cmd /c "npx -y ecc-agentshield scan --path `"$Root`" --supply-chain"
     } else {
         Write-Warning "npx no encontrado en PATH; no se pudo ejecutar AgentShield."
     }

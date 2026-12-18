@@ -49,7 +49,7 @@ Lee `references/security-checklist-2026.md` y verifica en el código real:
 ### Capa 4: Seguridad de Agentes y MCP (`AgentShield`)
 1. Ejecuta `AgentShield` en PowerShell:
    ```powershell
-   cmd /c npx -y ecc-agentshield scan
+   cmd /c npx -y ecc-agentshield scan --path "." --supply-chain
    ```
 2. Audita manualmente `.agents/mcp_config.json` y `%USERPROFILE%\.gemini\config\mcp_config.json`:
    - Confirmar que **PostHog MCP** tiene `POSTHOG_READ_ONLY: "true"` y usa key de solo lectura.

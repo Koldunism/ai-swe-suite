@@ -169,4 +169,4 @@ jobs:
 
       - name: Agent Configuration Security Audit (AgentShield)
         if: hashFiles('.agents/**', 'AGENTS.md') != ''
-        run: npx -y ecc-agentshield scan
+        run: npx -y ecc-agentshield scan --path "." --supply-chain
