@@ -1,6 +1,6 @@
 ---
 trigger: glob
-globs: ["src/**/*.ts", "apps/**/*.ts", "packages/**/*.ts"]
+globs: "src/**/*.ts, apps/**/*.ts, packages/**/*.ts"
 description: Principios transversales de Arquitectura Limpia, contratos Zod y manejo de errores
 ---
 

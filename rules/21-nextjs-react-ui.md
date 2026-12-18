@@ -1,6 +1,6 @@
 ---
 trigger: glob
-globs: ["apps/web/**/*.{ts,tsx}", "src/app/**/*.{ts,tsx}", "src/components/**/*.{ts,tsx}"]
+globs: "apps/web/**/*.ts, apps/web/**/*.tsx, src/app/**/*.ts, src/app/**/*.tsx, src/components/**/*.ts, src/components/**/*.tsx"
 description: Estándares de Next.js App Router, React 19, seguridad de Server Components y DESIGN.md
 ---
 

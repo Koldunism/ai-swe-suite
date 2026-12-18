@@ -1,6 +1,6 @@
 ---
 trigger: glob
-globs: ["**/db/**/*.ts", "**/drizzle/**/*.sql", "**/migrations/**/*", "**/auth/**/*.ts", "drizzle.config.ts"]
+globs: "**/db/**/*.ts, **/drizzle/**/*.sql, **/migrations/**/*, **/auth/**/*.ts, drizzle.config.ts"
 description: Estándares para PostgreSQL en Neon, Drizzle ORM, migraciones zero-downtime y Better Auth
 ---
 

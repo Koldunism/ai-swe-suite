@@ -1,6 +1,6 @@
 ---
 trigger: glob
-globs: ["**/mongo/**/*.ts", "**/*.schema.ts", "**/collections/**/*.ts"]
+globs: "**/mongo/**/*.ts, **/*.schema.ts, **/collections/**/*.ts"
 description: Estándares de modelado, índices ESR y rendimiento para MongoDB (cuando exista ADR)
 ---
 
