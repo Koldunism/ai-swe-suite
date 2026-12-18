@@ -32,7 +32,8 @@ function Copy-WithBackup {
         [Parameter(Mandatory)][string]$Destination
     )
     if (-not (Test-Path $Source)) { throw "No se encontro el archivo fuente: $Source" }
-    if ((Test-Path $Destination) -and -not $Force) {
+    # El backup se hace siempre: -Force solo afecta al reemplazo de servidores MCP
+    if (Test-Path $Destination) {
         $BackupPath = "$Destination.bak.$Timestamp"
         Copy-Item -Path $Destination -Destination $BackupPath -Force
         Write-Host "    [backup] $BackupPath" -ForegroundColor DarkGray

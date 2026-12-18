@@ -69,7 +69,7 @@ Desde `C:\dev\ai-swe-suite`:
 
 Qué hace:
 - Copia `global\CLAUDE.md` → `%USERPROFILE%\.claude\CLAUDE.md` (backup `.bak.<fecha>` si ya existía).
-- Registra en **ámbito usuario** los MCP de `global\mcp.user.json` (`context7`, `codebase-memory-mcp`) con `claude mcp add --scope user`. Los ya registrados se respetan (pueden tener ajustes manuales); `-Force` los reemplaza. Termina con exit code 1 si alguno falla.
+- Registra en **ámbito usuario** los MCP de `global\mcp.user.json` (`context7`, `codebase-memory-mcp`) con `claude mcp add --scope user`. Los ya registrados se respetan (pueden tener ajustes manuales); `-Force` los reemplaza. `~/.claude/CLAUDE.md` se respalda siempre antes de sobrescribirse. Termina con exit code 1 si alguno falla.
 - Instala el plugin `context-mode` (omitible con `-SkipContextMode`).
 - Audita binarios en `PATH` y versión de Node.
 
@@ -83,7 +83,7 @@ Debes ver:
 - Memoria siempre cargada muy por debajo de 6,000 tokens (`[SALUDABLE]`).
 - 7 reglas en `[OK]` (1 siempre activa + 6 por `paths:`).
 - Los **18 `SKILL.md`** en `[OK]` (frontmatter válido, `name` == carpeta, enlaces locales existentes, sin referencias heredadas).
-- Escaneo limpio de `AgentShield`.
+- Informe de `AgentShield` revisado. Devuelve exit code distinto de 0 ante cualquier hallazgo, y `audit-suite` lo muestra como advertencia. Revisa los CRITICAL/HIGH: los de tipo *Missing prompt defense* son heurísticos (buscan frases en inglés y marcan cada regla por separado), y las defensas reales están en la sección 5 de `global/CLAUDE.md`.
 
 ---
 
@@ -92,7 +92,7 @@ Debes ver:
 1. `claude mcp list` → deben aparecer `context7` y `codebase-memory-mcp` conectados.
 2. **MCP por proyecto (`.mcp.json`)** — los crea `init-project.ps1`:
    - `playwright` (activo): verificación visual en navegador real para `/ui-builder` y `/qa-verifier`.
-   - `neon-dev` (activo): requiere `NEON_DEV_API_KEY` de un proyecto/rama de **desarrollo**.
+   - `neon-dev` (activo solo si `NEON_DEV_API_KEY` estaba definida al ejecutar `init-project.ps1`; si no, queda en `disabledMcpjsonServers`): requiere la key de un proyecto/rama de **desarrollo**.
    - `penpot` (desactivado): actívalo en la fase `/ux-system` con el plugin de Penpot abierto.
    - `posthog-readonly` (desactivado): actívalo al lanzar a producción con una Personal API Key **Read-Only** en `POSTHOG_READONLY_PERSONAL_API_KEY`.
 3. **Activar/desactivar servidores del proyecto:** edita `.claude/settings.local.json` (no se versiona) moviendo el nombre entre `enabledMcpjsonServers` y `disabledMcpjsonServers`, y reinicia Claude Code. Revisa el estado con `/mcp`.
@@ -118,7 +118,7 @@ Comprueba que `C:\dev\smoke-test-app` contiene:
 - `AGENTS.md` (constitución del proyecto) y `CLAUDE.md` (importa `@AGENTS.md` + notas de Claude Code)
 - `.claude\rules\` (5 reglas en Perfil MVP; 6 en Monorepo; +1 con `-IncludeMongo`)
 - `.claude\skills\` (18 carpetas con `SKILL.md`, cada una con sus `assets/`, `references/` y `scripts/`)
-- `.mcp.json`, `.claude\settings.json` (permisos versionados para Bash y PowerShell: deniega la herramienta `Read` sobre `.env*`/claves y los comandos `git push --force`, `drizzle-kit push`, `ssh`; pide confirmación en push, merge, deploy, migraciones y `Remove-Item`. Es una barrera de permisos, no un sandbox: un comando de shell arbitrario aún podría leer `.env`; para aislamiento a nivel de SO activa el sandbox de Claude Code) y `.claude\settings.local.json`
+- `.mcp.json`, `.claude\settings.json` (permisos versionados para Bash y PowerShell: deniega la herramienta `Read` sobre `.env*`, `.dev.vars` y claves en cualquier subcarpeta, y `Get-Content` de esos archivos en PowerShell, y los comandos `git push --force`, `drizzle-kit push`, `ssh`; pide confirmación en push, merge, migraciones, `Remove-Item` y deploys de `wrangler`/`railway` (también vía `npx`, `pnpm exec` y `pnpm dlx`). Es una barrera de permisos, no un sandbox: un comando de shell arbitrario aún podría leer `.env`; para aislamiento a nivel de SO activa el sandbox de Claude Code) y `.claude\settings.local.json`
 - `lefthook.yml`, `infra\docker-compose.dev.yml`, `.github\workflows\ci.yml`
 
 > **Proyectos creados con la versión Antigravity:** ejecuta `init-project.ps1 ... -Force` (o `-RefreshSuiteOnly` para solo reglas/skills). `-Force` guarda antes cada archivo que sobrescribe como `<archivo>.bak.<timestamp>`: compara y recupera tus personalizaciones de `AGENTS.md`, CI o `.gitignore` antes de borrar los `.bak`. El script avisa si encuentra `.agents\`; bórralo manualmente cuando confirmes la migración.
@@ -164,4 +164,4 @@ Edita reglas y skills **siempre en `C:\dev\ai-swe-suite`**, corre `.\scripts\aud
 ```powershell
 .\scripts\init-project.ps1 -TargetPath "C:\dev\mi-producto" -RefreshSuiteOnly
 ```
-*(`-RefreshSuiteOnly` solo reemplaza `.claude/rules/` y `.claude/skills/`. `-Force` además regenera `AGENTS.md`, `CLAUDE.md`, `.mcp.json` y plantillas de infra (con backup `.bak.<timestamp>` de cada archivo reemplazado); `.claude/settings.local.json` nunca se sobrescribe. No toca `docs/` ni tu código.)*
+*(`-RefreshSuiteOnly` solo reemplaza `.claude/rules/` y `.claude/skills/`. `-Force` además regenera `AGENTS.md`, `CLAUDE.md`, `.mcp.json`, `.claude/settings.json` y plantillas de infra (con backup `.bak.<timestamp>` de cada archivo reemplazado); `.claude/settings.local.json` nunca se sobrescribe. No toca `docs/` ni tu código.)*

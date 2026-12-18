@@ -11,14 +11,20 @@ allowed-tools:
   - "Bash(git diff *)"
   - "Bash(git log *)"
   - "Bash(git show *)"
+  - "PowerShell(git status *)"
+  - "PowerShell(git diff *)"
+  - "PowerShell(git log *)"
+  - "PowerShell(git show *)"
+  - "PowerShell(git symbolic-ref *)"
+  - "Bash(git symbolic-ref *)"
 disallowed-tools: "Edit, Write, NotebookEdit"
 ---
 
 # Code Auditor — Revisión Cruzada Aislada (Modo Solo Lectura)
 
 - **Modelo:** `Claude Opus` (fijado con `model: opus` en el frontmatter).
-- **Entorno obligatorio:** **Subagente con contexto aislado** (`context: fork` en el frontmatter): no hereda el historial de la sesión implementadora, lo que elimina el sesgo de confirmación. Las herramientas de escritura están bloqueadas (`disallowed-tools`).
-- **Alcance solicitado:** `$ARGUMENTS` (si está vacío: rama actual contra `main`).
+- **Entorno obligatorio:** **Subagente con contexto aislado** (`context: fork` en el frontmatter): no hereda el historial de la sesión implementadora, lo que elimina el sesgo de confirmación. `Edit`, `Write` y `NotebookEdit` están bloqueadas (`disallowed-tools`); Bash y PowerShell siguen disponibles solo para comandos de lectura (`git`, búsquedas): **prohibido** usarlos para escribir (`>`, `Set-Content`, `Out-File`, `git checkout`, `git commit`).
+- **Alcance solicitado:** `$ARGUMENTS` (si está vacío: rama actual contra la rama por defecto del repo, `main` o `master`; detéctala con `git symbolic-ref refs/remotes/origin/HEAD` o comprobando cuál existe).
 - **Dependencias:** `git diff`, `codebase-memory-mcp` (para rastrear impactos y detectar código duplicado en el repo). **CERO escrituras en disco.**
 - **Referencia bajo demanda:** Leer [`references/ai-code-smells-and-review-rubric.md`](references/ai-code-smells-and-review-rubric.md) antes de emitir el dictamen.
 
@@ -29,11 +35,11 @@ disallowed-tools: "Edit, Write, NotebookEdit"
 
 ### Paso 1: Verificar aislamiento y recolectar el Diff
 1. Si ves en tu contexto el historial de la conversación donde se escribió el código (el skill se cargó sin aislamiento), **advierte explícitamente al usuario** y recomienda relanzar `/code-auditor` desde una sesión nueva (`/clear` u otra terminal con `claude`) antes de continuar.
-2. Inspecciona en PowerShell el alcance exacto de los cambios:
+2. Inspecciona el alcance exacto de los cambios (`<rango>` = `$ARGUMENTS`, o `<rama-base>...HEAD` con la rama por defecto detectada). Ejecuta cada comando por separado, sin encadenar con `&&`, para que coincida con los permisos preaprobados:
    ```powershell
    git status --short
-   git diff --stat main...HEAD
-   git diff main...HEAD
+   git diff --stat <rango>
+   git diff <rango>
    ```
    *(Si aún no hay commits en rama, usar `git diff` + `git diff --cached`.)*
 

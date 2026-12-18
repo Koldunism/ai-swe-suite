@@ -50,7 +50,11 @@ foreach ($Candidate in @("global\CLAUDE.md", "CLAUDE.md", ".claude\CLAUDE.md", "
     if (Test-Path $P) { $AlwaysOn += Get-Item $P }
 }
 $RuleFiles = @()
-foreach ($RulesDir in @("rules", ".claude\rules")) {
+# Modo suite (existe skills/ en la raiz) vs modo proyecto (.claude/): nunca ambos, para no duplicar
+$SuiteMode = Test-Path (Join-Path $Root "skills")
+$RulesDirs = if ($SuiteMode) { @("rules") } else { @(".claude\rules") }
+$SkillRoots = if ($SuiteMode) { @("skills") } else { @(".claude\skills") }
+foreach ($RulesDir in $RulesDirs) {
     $D = Join-Path $Root $RulesDir
     if (Test-Path $D) { $RuleFiles += @(Get-ChildItem -Path $D -Filter "*.md" -Recurse) }
 }
@@ -109,7 +113,7 @@ $KnownKeys = @("name", "description", "when_to_use", "argument-hint", "arguments
     "user-invocable", "allowed-tools", "disallowed-tools", "model", "effort", "context", "agent", "background",
     "hooks", "paths", "shell", "metadata", "license", "compatibility")
 
-$SkillDirs = @("skills", ".claude\skills") | ForEach-Object { Join-Path $Root $_ } | Where-Object { Test-Path $_ }
+$SkillDirs = $SkillRoots | ForEach-Object { Join-Path $Root $_ } | Where-Object { Test-Path $_ }
 $SkillFiles = @()
 foreach ($SD in $SkillDirs) { $SkillFiles += @(Get-ChildItem -Path $SD -Filter "SKILL.md" -Recurse) }
 
@@ -214,6 +218,9 @@ if ($SkipAgentShield) {
     $Npx = Get-Command npx -ErrorAction SilentlyContinue
     if ($Npx) {
         & cmd /c "npx -y ecc-agentshield scan --path `"$Root`" --supply-chain"
+        $ShieldCode = $LASTEXITCODE
+        # AgentShield devuelve != 0 ante cualquier hallazgo, incluidos los heuristicos de "prompt defense": se reporta como advertencia
+        if ($ShieldCode -ne 0) { Write-Warn "AgentShield termino con exit ${ShieldCode}: revisa los hallazgos CRITICAL/HIGH del informe de arriba" }
     } else {
         Write-Warning "npx no encontrado en PATH; no se pudo ejecutar AgentShield."
     }
