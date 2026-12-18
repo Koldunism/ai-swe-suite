@@ -1,12 +1,15 @@
 ---
 name: session-handoff
-description: Usar al terminar una jornada, completar un hito, cambiar de tarea, acercarse al 70-80% de la ventana de contexto o arrancar una sesión limpia tras /clear: ejecuta scripts PowerShell deterministas para crear, validar (sin secretos ni TODOs) o comprobar vigencia de docs/HANDOFF.md y preservar decisiones técnicas sin perder cuota.
+description: "Usar al terminar una jornada, completar un hito, cambiar de tarea, acercarse al 70-80% de la ventana de contexto o arrancar una sesión limpia tras /clear: ejecuta scripts PowerShell deterministas para crear, validar (sin secretos ni TODOs) o comprobar vigencia de docs/HANDOFF.md y preservar decisiones técnicas sin perder cuota."
+argument-hint: "[create|resume]"
+model: sonnet
 ---
 
 # Session Handoff — Continuidad entre Sesiones Limpias y Anti-Context-Rot
 
-- **Modelo recomendado:** `Gemini 4 Hydrogen`
-- **Dependencias:** Ningún MCP obligatorio. Scripts locales PowerShell en `scripts/` dentro de la carpeta de este skill.
+- **Modelo:** `Claude Sonnet` (fijado con `model: sonnet` en el frontmatter).
+- **Modo solicitado:** `$ARGUMENTS` (si está vacío, infiere `create` o `resume` según el contexto y confírmalo).
+- **Dependencias:** Ningún MCP obligatorio. Scripts locales PowerShell en `${CLAUDE_SKILL_DIR}/scripts/` (carpeta de este skill, funciona tanto en `.claude/skills/` del proyecto como en `~/.claude/skills/`). Ejecútalos siempre desde la raíz del proyecto.
 - **Regla de Caja Negra:** Ejecuta los scripts con `-Help` primero si necesitas ver sus parámetros; **NO** leas el código fuente completo de los scripts salvo que uno falle con error inesperado.
 
 ## Ley de Hierro
@@ -23,7 +26,7 @@ description: Usar al terminar una jornada, completar un hito, cambiar de tarea, 
 ### Paso 1: Generar esqueleto automático con metadata Git real
 Ejecuta el script determinista en PowerShell (desde la raíz del proyecto):
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\.agents\skills\session-handoff\scripts\create-handoff.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "${CLAUDE_SKILL_DIR}/scripts/create-handoff.ps1"
 ```
 *(Si ya existía un `docs/HANDOFF.md` previo, el script lo archiva automáticamente en `docs/handoffs/HANDOFF-YYYYMMDD-HHMMSS.md` y enlaza la cadena `Continues-From` sin perder historial).*
 
@@ -34,17 +37,17 @@ Edita `docs/HANDOFF.md` reemplazando todos los marcadores `[COMPLETAR]` con info
 3. **Decisiones tomadas y su "por qué":** Crucial para que el próximo agente no deshaga decisiones válidas ni reabra debates cerrados.
 4. **Enfoques probados que FALLARON (Dead Ends):** Evita quemar tokens repitiendo hipótesis ya descartadas.
 5. **Estado de bloqueos / riesgos abiertos:** Qué quedó a medias, migraciones pendientes, env vars faltantes o fallos conocidos.
-6. **Siguientes 1 a 3 pasos exactos:** Cada paso con ruta de archivo exacta, skill recomendado (`/api-builder`, `/ui-builder`, etc.) y modelo sugerido (`[Argon]` o `[Hydrogen]`).
+6. **Siguientes 1 a 3 pasos exactos:** Cada paso con ruta de archivo exacta, skill recomendado (`/api-builder`, `/ui-builder`, etc.) y modelo sugerido (`[Opus]` o `[Sonnet]`).
 
 ### Paso 3: Validación determinista (Cero TODOs y Cero Secretos)
 Ejecuta obligatoriamente el validador en PowerShell:
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\.agents\skills\session-handoff\scripts\validate-handoff.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "${CLAUDE_SKILL_DIR}/scripts/validate-handoff.ps1"
 ```
 - Si retorna `exit code` distinto de `0`, corrige inmediatamente cualquier marcador sin completar, sección faltante o patrón de secreto detectado y vuelve a ejecutar hasta obtener `exit code 0`.
 
 ### Paso 4: Cierre limpio
-Confirma al usuario que `docs/HANDOFF.md` está validado y sugiérele ejecutar **`/clear`** en Antigravity para liberar contexto y arrancar el siguiente bloque fresco.
+Confirma al usuario que `docs/HANDOFF.md` está validado y sugiérele ejecutar **`/clear`** en Claude Code para liberar contexto y arrancar el siguiente bloque fresco.
 
 ---
 
@@ -53,7 +56,7 @@ Confirma al usuario que `docs/HANDOFF.md` está validado y sugiérele ejecutar *
 ### Paso 1: Comprobar vigencia (*Staleness Check*)
 Ejecuta el script de vigencia antes de confiar en `docs/HANDOFF.md`:
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File ".\.agents\skills\session-handoff\scripts\check-staleness.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "${CLAUDE_SKILL_DIR}/scripts/check-staleness.ps1"
 ```
 El script verifica:
 - Si `docs/HANDOFF.md` existe y cuántas horas/días pasaron.

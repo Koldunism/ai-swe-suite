@@ -57,6 +57,9 @@ if ($Raw -match '(?m)^\-\s+\*\*Commit Base:\*\*\s+`([^`]+)`') { $SavedSha = $Mat
 $GitCmd = Get-Command git -ErrorAction SilentlyContinue
 if ($GitCmd) {
     Push-Location $Root
+    # PS 5.1: con ErrorActionPreference=Stop, el stderr de git (p. ej. "not a git repository") lanza NativeCommandError aunque se redirija.
+    $PrevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
     try {
         $Inside = (& git rev-parse --is-inside-work-tree 2>$null)
         if ($LASTEXITCODE -eq 0 -and $Inside -eq "true") {
@@ -83,6 +86,7 @@ if ($GitCmd) {
             }
         }
     } finally {
+        $ErrorActionPreference = $PrevEap
         Pop-Location
     }
 }

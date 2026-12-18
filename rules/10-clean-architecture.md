@@ -1,7 +1,8 @@
 ---
-trigger: glob
-globs: "src/**/*.ts, apps/**/*.ts, packages/**/*.ts"
-description: Principios transversales de Arquitectura Limpia, contratos Zod y manejo de errores
+paths:
+  - "src/**/*.ts"
+  - "apps/**/*.ts"
+  - "packages/**/*.ts"
 ---
 
 # Arquitectura Limpia y Hexagonal Pragmática

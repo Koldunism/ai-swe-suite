@@ -1,13 +1,16 @@
 ---
 name: ship-release
-description: Usar cuando un Pull Request o release ya pasó QA, auditoría de código y seguridad y se necesita preparar o ejecutar un despliegue seguro a producción: validar variables de entorno, correr migraciones Neon sin pérdida de datos, construir/desplegar a Cloudflare Pages/Workers o Railway Docker, subir source maps a PostHog y verificar con smoke tests y plan de rollback.
+description: "Usar cuando un Pull Request o release ya pasó QA, auditoría de código y seguridad y se necesita preparar o ejecutar un despliegue seguro a producción: validar variables de entorno, correr migraciones Neon sin pérdida de datos, construir/desplegar a Cloudflare Pages/Workers o Railway Docker, subir source maps a PostHog y verificar con smoke tests y plan de rollback."
+argument-hint: "[vX.Y.Z]"
+disable-model-invocation: true
 ---
 
 # Ship Release — Despliegue Seguro, Migraciones Neon y Smoke Test
 
-- **Modelo recomendado:** `Gemini 4 Hydrogen` (releases rutinarios con infra estable) o `Gemini 4 Argon` (cambios en Dockerfile, `wrangler.jsonc`, CI/CD o migraciones DDL complejas).
+- **Modelo recomendado:** `Claude Sonnet` (releases rutinarios con infra estable) o `Claude Opus` (cambios en Dockerfile, `wrangler.jsonc`, CI/CD o migraciones DDL complejas). Hereda el modelo de la sesión.
+- **Invocación:** solo manual con `/ship-release` (`disable-model-invocation: true`): Claude nunca inicia un despliegue por iniciativa propia.
 - **Dependencias:** `git`, `gh`, `pnpm`, `wrangler` CLI (Cloudflare), `railway` CLI (solo Perfil Monorepo), `docker` (si hay imagen NestJS), `Neon MCP` (solo dev/branching).
-- **Referencia bajo demanda:** Leer `references/deploy-cloudflare-railway-neon.md` antes de configurar por primera vez `@opennextjs/cloudflare`, `wrangler.jsonc`, Railway o subida de source maps a PostHog.
+- **Referencia bajo demanda:** Leer [`references/deploy-cloudflare-railway-neon.md`](references/deploy-cloudflare-railway-neon.md) antes de configurar por primera vez `@opennextjs/cloudflare`, `wrangler.jsonc`, Railway o subida de source maps a PostHog.
 
 ## Ley de Hierro
 **PROHIBIDO desplegar a producción sin verificación previa de QA + Seguridad, PROHIBIDO ejecutar migraciones destructivas acopladas al arranque del servidor, y PROHIBIDO disparar un deploy o mutación de producción sin confirmación explícita del usuario.** Todo despliegue sale con plan de rollback verificado y *smoke test* real post-deploy.
@@ -48,7 +51,7 @@ Verifica obligatoriamente:
 1. Verifica `Dockerfile`:
    - *Multi-stage build* sobre `node:22-alpine` (o `slim`).
    - Usuario **no-root** explícito (`USER nestjs`).
-   - `.dockerignore` excluyendo `.env*`, `node_modules`, `.git`, `.agents`, `docs`, `tests`.
+   - `.dockerignore` excluyendo `.env*`, `node_modules`, `.git`, `.claude`, `.mcp.json`, `docs`, `tests`.
    - `CMD ["node", "dist/main.js"]` en formato exec (sin shell intermedio) para que `SIGTERM` dispare `app.enableShutdownHooks()` limpiamente.
    - Endpoint `GET /health` liviano (sin queries pesadas) configurado como healthcheck.
 2. Verifica build local de imagen si modificaste dependencias o Dockerfile:
@@ -69,7 +72,7 @@ Presenta el resumen compacto del release:
 Solo tras aprobación explícita del usuario, dispara el deploy (vía `git push origin main` / GitHub Actions, `wrangler deploy` o `railway up`).
 
 ### Paso 6: Smoke Test Automatizado Post-Deploy
-Una vez activo el despliegue, ejecuta en PowerShell contra la URL real de producción (ver `references/deploy-cloudflare-railway-neon.md`):
+Una vez activo el despliegue, ejecuta en PowerShell contra la URL real de producción (ver [`references/deploy-cloudflare-railway-neon.md`](references/deploy-cloudflare-railway-neon.md)):
 1. Verificar `HTTP 200` en landing/home y `/health`.
 2. Verificar presencia de headers de seguridad (`Strict-Transport-Security`, `X-Content-Type-Options`, `Content-Security-Policy`, `Referrer-Policy`).
 3. Verificar que una ruta privada devuelva `401`/`302` sin sesión (confirmando que Auth está activa en producción).

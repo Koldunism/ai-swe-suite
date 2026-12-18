@@ -1,7 +1,9 @@
 .git
 .gitignore
 .github
-.agents
+.claude
+.mcp.json
+CLAUDE.local.md
 AGENTS.md
 CLAUDE.md
 docs

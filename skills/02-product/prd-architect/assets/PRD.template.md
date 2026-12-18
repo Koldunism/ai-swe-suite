@@ -2,7 +2,7 @@
 
 - **Fecha:** YYYY-MM-DD
 - **Fuente:** `idea-brief.md` + `market-research.md`
-- **Presupuesto inicial de infraestructura:** $0/mes (Antigravity + Cloudflare + Neon + Resend + PostHog Free)
+- **Presupuesto inicial de infraestructura:** $0/mes adicional sobre la suscripción de Claude (Cloudflare + Neon + Resend + PostHog Free)
 
 ## 1. Objetivo de la v1
 [Qué hipótesis de negocio valida esta versión dentro del apetito definido]

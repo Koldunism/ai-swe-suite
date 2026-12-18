@@ -168,5 +168,5 @@ jobs:
           exit-code: "1"
 
       - name: Agent Configuration Security Audit (AgentShield)
-        if: hashFiles('.agents/**', 'AGENTS.md') != ''
+        if: hashFiles('.claude/**', 'CLAUDE.md', 'AGENTS.md', '.mcp.json') != ''
         run: npx -y ecc-agentshield scan --path "." --supply-chain

@@ -1,13 +1,14 @@
 ---
 name: arch-blueprint
-description: Usar cuando se necesita diseñar la arquitectura técnica de un producto o módulo complejo a partir del PRD y DESIGN.md: elegir Perfil MVP (Next.js fullstack) vs Monorepo (Next.js + NestJS), decidir SQL en Neon vs MongoDB, redactar ADRs, diagramas Mermaid, contratos Zod y ejecutar auditoría de consistencia cruzada antes de programar.
+description: "Usar cuando se necesita diseñar la arquitectura técnica de un producto o módulo complejo a partir del PRD y DESIGN.md: elegir Perfil MVP (Next.js fullstack) vs Monorepo (Next.js + NestJS), decidir SQL en Neon vs MongoDB, redactar ADRs, diagramas Mermaid, contratos Zod y ejecutar auditoría de consistencia cruzada antes de programar."
+model: opus
 ---
 
 # Arch Blueprint — Diseño Arquitectónico y Consistencia Cruzada
 
-- **Modelo recomendado:** `Gemini 4 Argon`
+- **Modelo:** `Claude Opus` (fijado con `model: opus` en el frontmatter).
 - **Dependencias:** `Context7 MCP` (verificar capacidades vigentes del stack), `codebase-memory-mcp` (si el proyecto ya tiene código). Escritura en `docs/03-architecture/system-design.md`, `docs/03-architecture/adrs/*.md` y `docs/03-architecture/diagrams/*.mmd`.
-- **Referencia bajo demanda:** Leer `references/cross-consistency-audit.md` al ejecutar el Paso 4.
+- **Referencia bajo demanda:** Leer [`references/cross-consistency-audit.md`](references/cross-consistency-audit.md) al ejecutar el Paso 4.
 
 ## Ley de Hierro
 **PROHIBIDO sobre-diseñar por moda y PROHIBIDO avanzar a implementación con contradicciones entre PRD, UX y Arquitectura.** Todo componente de infraestructura adicional (servidor NestJS separado, MongoDB, colas externas) exige un ADR con justificación técnica concreta; por defecto manda la arquitectura más simple que cumpla los requisitos no funcionales dentro del presupuesto `$0`.
@@ -20,7 +21,7 @@ description: Usar cuando se necesita diseñar la arquitectura técnica de un pro
 3. Consulta `Context7 MCP` únicamente ante dudas de compatibilidad real de versión (ej. Next.js 16 + `@opennextjs/cloudflare` + Better Auth + Drizzle).
 
 ### Paso 2: Decisiones estructurales obligatorias (con ADR)
-Resuelve y documenta en `docs/03-architecture/adrs/` (siguiendo `.agents/templates/docs/ADR.template.md`):
+Resuelve y documenta en `docs/03-architecture/adrs/` (siguiendo [`assets/ADR.template.md`](assets/ADR.template.md)):
 1. **ADR-001 — Perfil Arquitectónico (`mvp` vs `monorepo`):**
    - **Perfil A (`mvp` — por defecto):** Next.js App Router fullstack desplegado en Cloudflare Pages/Workers con Clean Architecture modular (`src/modules/<dominio>/{domain,application,infrastructure}`). Cero fricción de CORS ni doble deploy.
    - **Perfil B (`monorepo`):** `apps/web` (Next.js) + `apps/api` (NestJS) + `packages/shared` (contratos Zod). Elegir **solo** si existe requisito explícito de workers persistentes, WebSockets/gateways complejos, múltiples clientes (ej. CLI/móvil futuro) o lógica pesada que supere el límite de 10 ms de CPU del tier gratuito de Cloudflare Workers.
@@ -33,7 +34,7 @@ Resuelve y documenta en `docs/03-architecture/adrs/` (siguiendo `.agents/templat
    - **Cookies en dominios cruzados (si Perfil B):** Resolver Safari ITP mediante reverse proxy bajo el mismo dominio o `crossSubDomainCookies` en subdominios del mismo dominio padre.
 
 ### Paso 3: Fronteras de Dominio, Contratos y Modelado de Amenazas
-Redacta `docs/03-architecture/system-design.md` usando `.agents/templates/docs/system-design.template.md` con:
+Redacta `docs/03-architecture/system-design.md` usando [`assets/system-design.template.md`](assets/system-design.template.md) con:
 - **Mapa de módulos de dominio** y dirección de dependencias (Domain ← Application ← Infrastructure).
 - **Contratos de datos clave** (esquemas Zod compartidos y catálogo de errores de dominio tipados).
 - **Topología de despliegue `$0`** (Cloudflare Pages/Workers + Neon + Resend + PostHog; más Railway si hay NestJS Docker).
@@ -41,7 +42,7 @@ Redacta `docs/03-architecture/system-design.md` usando `.agents/templates/docs/s
 - **Diagramas Mermaid** (Contexto del sistema + Flujo de petición autenticada).
 
 ### Paso 4: Gate de Consistencia Cruzada (`/analyze`)
-Lee `references/cross-consistency-audit.md` y cruza `PRD.md`, `user-flows.md`, `DESIGN.md` y `system-design.md`. Reporta cualquier brecha (`[CRÍTICO]` o `[ADVERTENCIA]`) y resuélvela antes de aprobar el blueprint.
+Lee [`references/cross-consistency-audit.md`](references/cross-consistency-audit.md) y cruza `PRD.md`, `user-flows.md`, `DESIGN.md` y `system-design.md`. Reporta cualquier brecha (`[CRÍTICO]` o `[ADVERTENCIA]`) y resuélvela antes de aprobar el blueprint.
 
 ## Tabla Anti-Racionalización
 

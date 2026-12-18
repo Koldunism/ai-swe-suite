@@ -1,36 +1,48 @@
 # ai-swe-suite
 
-Suite personal de ingeniería de software **AI-First** para **Google Antigravity + Gemini** en **Windows (PowerShell)**, diseñada para llevar ideas de negocio desde el descubrimiento hasta producción a **$0 adicional** sobre tu suscripción actual de Google AI.
+Suite personal de ingeniería de software **AI-First** para **Claude Code** en **Windows (PowerShell)**, diseñada para llevar ideas de negocio desde el descubrimiento hasta producción a **$0 adicional** sobre tu suscripción de Claude.
 
 ## Stack Consolidado ($0 adicional)
-- **Núcleo IA:** Google Antigravity (`Gemini 4 Argon` + `Gemini 4 Hydrogen`) + `AGENTS.md` + `.agents/rules/` + `.agents/skills/`.
-- **Ahorro de Tokens:** Controles nativos (`/compact`, `/btw`, `/rewind`, `/clear`, `/context`) + `codebase-memory-mcp` + `context-mode`.
-- **Negocio & Docs:** GitHub Issues/Projects (`gh` CLI) + Markdown en Git + `Fetch MCP` + `Context7 MCP`.
-- **UX/UI & Assets:** `Penpot MCP` + `DESIGN.md` + **Nano Banana 3** (nativo) + `VTracer` CLI + `lucide-react` + CSS/Motion/Remotion.
+- **Núcleo IA:** Claude Code (`Claude Opus` + `Claude Sonnet`) + `CLAUDE.md` / `AGENTS.md` + `.claude/rules/` + `.claude/skills/`.
+- **Ahorro de Tokens:** Controles nativos (`/compact`, `/btw`, `/rewind`, `/clear`, `/context`), subagente `Explore` + `codebase-memory-mcp` + plugin `context-mode`.
+- **Negocio & Docs:** GitHub Issues/Projects (`gh` CLI) + Markdown en Git + `WebSearch`/`WebFetch` nativos + `Context7 MCP`.
+- **UX/UI & Assets:** `Penpot MCP` + `DESIGN.md` + SVG escrito por Claude + `VTracer` CLI + `lucide-react` + CSS/Motion/Remotion (raster rico: generador externo con licencia comercial).
 - **Stack Técnico:** TypeScript (`strict`), Node.js 22+ LTS, `pnpm`, Next.js (App Router) + React 19, NestJS (Perfil Monorepo), **Neon PostgreSQL** + **Drizzle ORM** + **Better Auth** + **Resend/Mailpit**, MongoDB condicional (por ADR).
-- **Calidad & Seguridad:** Navegador integrado de Antigravity, `Biome`, `Vitest`, `Playwright`, `Lefthook`, GitHub Actions, `Semgrep CE`, `Trivy`, `AgentShield`.
+- **Calidad & Seguridad:** `Playwright MCP` / Claude in Chrome para verificación en navegador real, `Biome`, `Vitest`, `Playwright`, `Lefthook`, GitHub Actions, `Semgrep CE`, `Trivy`, `AgentShield`.
 - **Deploy & Producción:** Cloudflare Pages/Workers (`@opennextjs/cloudflare`), Railway Free (Docker NestJS), **PostHog Free** (MCP estrictamente solo lectura).
 
 ## Estructura del Repositorio Maestro
-- `global/`: Constitución global (`AGENTS.md`) y MCPs globales (`mcp_config.global.json`).
-- `rules/`: 7 reglas pasivas con carga contextual (`.agents/rules/*.md`).
-- `skills/`: 18 skills en 7 fases (estándar `agentskills.io`) + `references/` + scripts deterministas PowerShell.
-- `templates/`: Plantillas de proyecto, 9 plantillas de docs, CI/CD, Docker y `lefthook.yml`.
-- `scripts/`: Scripts nativos PowerShell para Windows (`sync-global.ps1`, `init-project.ps1`, `audit-suite.ps1`).
-- `INSTALL_AND_SMOKE_TEST.md`: Guía completa paso a paso de instalación en Windows y verificación E2E en Antigravity.
+- `global/`: Constitución global (`CLAUDE.md` → `~/.claude/CLAUDE.md`) y MCPs de ámbito usuario (`mcp.user.json`).
+- `rules/`: 7 reglas con formato `.claude/rules/` (1 siempre activa + 6 cargadas por `paths:`).
+- `skills/`: 18 skills de Claude Code en 7 fases. Cada skill es autocontenido: `SKILL.md` + `references/` (detalle bajo demanda), `assets/` (plantillas de docs) y `scripts/` (PowerShell determinista, invocado vía `${CLAUDE_SKILL_DIR}`).
+- `templates/`: Plantillas de proyecto (`project-AGENTS`, `project-CLAUDE`, `.mcp.json`, `.claude/settings.local.json`), CI/CD, Docker y `lefthook.yml`.
+- `scripts/`: Scripts PowerShell (`sync-global.ps1`, `init-project.ps1`, `audit-suite.ps1`).
+- `INSTALL_AND_SMOKE_TEST.md`: Guía de instalación en Windows y verificación E2E en Claude Code.
+
+## Frontmatter de los skills (Claude Code)
+| Skill | Campos clave |
+| :--- | :--- |
+| Fases de razonamiento profundo (`idea-forge`, `market-scout`, `prd-architect`, `story-refiner`, `task-decomposer`, `ux-system`, `arch-blueprint`, `db-modeler`, `systematic-debug`) | `model: opus` |
+| Mecánicos (`web-assets`, `qa-verifier`, `session-handoff`) | `model: sonnet` |
+| Mixtos (`api-builder`, `ui-builder`, `ship-release`) | heredan el modelo de la sesión |
+| `code-auditor` | `context: fork` (subagente aislado, sin sesgo de la sesión implementadora) + `disallowed-tools` de escritura |
+| `sec-shield`, `prod-triage` | `disallowed-tools: Edit, Write, NotebookEdit` (solo lectura) |
+| `ship-release` | `disable-model-invocation: true` (solo manual: Claude nunca despliega por iniciativa propia) |
+
+> Estos campos son específicos de Claude Code. Para subir un skill a claude.ai o a la Skills API, deja solo `name`, `description`, `license`, `compatibility`, `metadata` y `allowed-tools`.
 
 ## Arranque Rápido en Windows (PowerShell)
 
-> **Importante si descargaste el `.zip`:** Antes o después de descomprimir, desbloquea los scripts de Windows:
+> **Si descargaste el `.zip`:** desbloquea los scripts de Windows:
 > ```powershell
 > Get-ChildItem -Path . -Recurse | Unblock-File
 > ```
 
-1. Sincronizar configuración global hacia `%USERPROFILE%\.gemini\`:
+1. Sincronizar configuración global hacia `%USERPROFILE%\.claude\` (CLAUDE.md, MCP de usuario y plugin `context-mode`):
    ```powershell
    .\scripts\sync-global.ps1
    ```
-2. Auditar la suite (presupuesto de tokens, frontmatter YAML y `AgentShield`):
+2. Auditar la suite (presupuesto de contexto, formato de reglas/skills y `AgentShield`):
    ```powershell
    .\scripts\audit-suite.ps1
    ```
@@ -42,5 +54,6 @@ Suite personal de ingeniería de software **AI-First** para **Google Antigravity
    # Perfil B (Monorepo Next.js + NestJS + packages/shared + Neon + MongoDB opcional)
    .\scripts\init-project.ps1 -TargetPath "C:\dev\mi-plataforma" -Profile "monorepo" -IncludeMongo
    ```
+4. Abrir el proyecto con `claude` y arrancar con `/idea-forge`.
 
-Consulta `INSTALL_AND_SMOKE_TEST.md` para la guía detallada de instalación de binarios, MCPs y prueba de humo en Google Antigravity.
+Consulta `INSTALL_AND_SMOKE_TEST.md` para la guía detallada.

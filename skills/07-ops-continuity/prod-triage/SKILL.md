@@ -1,14 +1,16 @@
 ---
 name: prod-triage
-description: Usar cuando hay un incidente, pico de errores, caída de funnel o revisión periódica de salud en producción: consulta PostHog MCP estrictamente en modo solo lectura, verifica salud de ingesta y source maps, localiza el símbolo responsable con codebase-memory-mcp, crea el GitHub Issue priorizado y prepara un test de regresión listo para /systematic-debug.
+description: "Usar cuando hay un incidente, pico de errores, caída de funnel o revisión periódica de salud en producción: consulta PostHog MCP estrictamente en modo solo lectura, verifica salud de ingesta y source maps, localiza el símbolo responsable con codebase-memory-mcp, crea el GitHub Issue priorizado y prepara un test de regresión listo para /systematic-debug."
+model: opus
+disallowed-tools: "Edit, Write, NotebookEdit"
 ---
 
 # Prod Triage — Observabilidad PostHog (Solo Lectura) a Issue + Test
 
-- **Modelo recomendado:** `Gemini 4 Argon`
+- **Modelo:** `Claude Opus` (fijado con `model: opus` en el frontmatter).
 - **Modo operativo:** **ESTRICTAMENTE SOLO LECTURA en producción.** Consulta PostHog MCP (con `POSTHOG_READ_ONLY: "true"`) y el código local. **Prohibido** editar código de producción, modificar *feature flags*, alterar reglas de agrupación o borrar eventos durante el triaje.
-- **Dependencias:** `PostHog MCP` (solo lectura, en `.agents/mcp_config.json`), `codebase-memory-mcp`, `git`, `gh` CLI (opcional para abrir Issues tras confirmación).
-- **Referencia bajo demanda:** Leer `references/posthog-triage-protocol.md` para clasificar severidad (`P0`–`P3`), auditar *ingestion warnings* y formatear el Issue de incidente.
+- **Dependencias:** `PostHog MCP` (solo lectura, en `.mcp.json`), `codebase-memory-mcp`, `git`, `gh` CLI (opcional para abrir Issues tras confirmación).
+- **Referencia bajo demanda:** Leer [`references/posthog-triage-protocol.md`](references/posthog-triage-protocol.md) para clasificar severidad (`P0`–`P3`), auditar *ingestion warnings* y formatear el Issue de incidente.
 
 ## Ley de Hierro
 **Nunca diagnostiques un error de producción a ciegas ni mezcles triaje con parcheo impulsivo.** Primero se mide el impacto real en usuarios y la salud de ingesta, luego se mapea al símbolo exacto en el repositorio con evidencia, y se cierra convirtiendo el incidente en un Issue priorizado + esqueleto de test reproducible para `/systematic-debug`.
@@ -36,7 +38,7 @@ Para el incidente prioritario seleccionado:
 3. Evalúa si existe fuga de PII en las propiedades capturadas por PostHog (emails en crudo no deseados, tokens, payloads sensibles) y repórtalo si aparece.
 
 ### Paso 4: Priorización, GitHub Issue y Handoff a `/systematic-debug`
-1. Asigna severidad según `references/posthog-triage-protocol.md` (`P0` Auth/Pagos/Caída total, `P1` Flujo núcleo roto, `P2` Degradación parcial, `P3` Ruido/edge cosmético).
+1. Asigna severidad según [`references/posthog-triage-protocol.md`](references/posthog-triage-protocol.md) (`P0` Auth/Pagos/Caída total, `P1` Flujo núcleo roto, `P2` Degradación parcial, `P3` Ruido/edge cosmético).
 2. Presenta el **Reporte de Triaje** con:
    - Impacto exacto (usuarios afectados, ocurrencias, primera y última aparición, enlace directo a PostHog).
    - Archivo y símbolo sospechoso (`archivo:línea`) + último commit que lo tocó.
@@ -53,7 +55,7 @@ Para el incidente prioritario seleccionado:
 
 ## Stop Conditions
 - **Éxito:** Reporte de triaje completo con impacto medido, correlación de código real, Issue creado (si el usuario confirmó) y objetivo de test de regresión listo para `/systematic-debug`.
-- **Fallo de conexión PostHog MCP:** Si la key expiró o el MCP está deshabilitado (`"disabled": true` en `.agents/mcp_config.json`), informar paso exacto para activarlo en solo lectura sin reintentar en bucle.
+- **Fallo de conexión PostHog MCP:** Si la key expiró o el MCP está deshabilitado (listado en `disabledMcpjsonServers` de `.claude/settings.local.json`), informar paso exacto para activarlo en solo lectura sin reintentar en bucle.
 
 ## Verification-Before-Completion Gate
 Verifica que: (1) no se ejecutó ninguna operación de escritura en PostHog ni modificaciones en código fuente, (2) cada cifra de impacto proviene de una consulta real en esta sesión, y (3) el handoff hacia `/systematic-debug` incluye archivo, símbolo y condición exacta de reproducción.

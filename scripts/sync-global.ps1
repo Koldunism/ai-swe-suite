@@ -1,60 +1,111 @@
 #Requires -Version 5.1
+<#
+.SYNOPSIS
+  Sincroniza la configuracion global de ai-swe-suite hacia Claude Code (%USERPROFILE%\.claude).
+
+.DESCRIPTION
+  1. Copia global\CLAUDE.md -> %USERPROFILE%\.claude\CLAUDE.md (con backup si ya existia).
+  2. Registra los MCP globales de global\mcp.user.json en ambito usuario via `claude mcp add --scope user`.
+  3. Instala el plugin context-mode (salvo -SkipContextMode).
+  4. Verifica prerequisitos en PATH.
+#>
 [CmdletBinding()]
 param(
-    [switch]$Force
+    [switch]$Force,
+    [switch]$SkipMcp,
+    [switch]$SkipContextMode
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
 $SuiteRoot = Split-Path -Parent $PSScriptRoot
-$GeminiDir = Join-Path $env:USERPROFILE ".gemini"
-$GeminiConfigDir = Join-Path $GeminiDir "config"
+$ClaudeDir = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE ".claude" }
 $Timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
 
-Write-Host "==> Sincronizando ai-swe-suite hacia $GeminiDir" -ForegroundColor Cyan
-
-New-Item -ItemType Directory -Path $GeminiDir -Force | Out-Null
-New-Item -ItemType Directory -Path $GeminiConfigDir -Force | Out-Null
+Write-Host "==> Sincronizando ai-swe-suite hacia $ClaudeDir" -ForegroundColor Cyan
+New-Item -ItemType Directory -Path $ClaudeDir -Force | Out-Null
 
 function Copy-WithBackup {
     param(
         [Parameter(Mandatory)][string]$Source,
         [Parameter(Mandatory)][string]$Destination
     )
-
-    if (-not (Test-Path $Source)) {
-        throw "No se encontro el archivo fuente: $Source"
-    }
-
+    if (-not (Test-Path $Source)) { throw "No se encontro el archivo fuente: $Source" }
     if ((Test-Path $Destination) -and -not $Force) {
         $BackupPath = "$Destination.bak.$Timestamp"
         Copy-Item -Path $Destination -Destination $BackupPath -Force
         Write-Host "    [backup] $BackupPath" -ForegroundColor DarkGray
     }
-
     Copy-Item -Path $Source -Destination $Destination -Force
     Write-Host "    [ok] $Destination" -ForegroundColor Green
 }
 
-Copy-WithBackup -Source (Join-Path $SuiteRoot "global\AGENTS.md") `
-                -Destination (Join-Path $GeminiDir "AGENTS.md")
+# Ejecuta un comando via cmd.exe para que '--' y la redireccion de stderr no los consuma PowerShell
+# (el shim claude.ps1 de npm se come '--', y '2>$null' sobre nativos falla con ErrorActionPreference=Stop en PS 5.1).
+function Invoke-Cmd {
+    param([Parameter(Mandatory)][string]$CommandLine)
+    & cmd.exe /d /c "$CommandLine" | Out-Host
+    return $LASTEXITCODE
+}
 
-Copy-WithBackup -Source (Join-Path $SuiteRoot "global\mcp_config.global.json") `
-                -Destination (Join-Path $GeminiConfigDir "mcp_config.json")
+# 1. Constitucion global
+Copy-WithBackup -Source (Join-Path $SuiteRoot "global\CLAUDE.md") `
+                -Destination (Join-Path $ClaudeDir "CLAUDE.md")
 
+$ClaudeCmd = Get-Command claude -ErrorAction SilentlyContinue
+
+# 2. MCP globales (ambito usuario, guardados por Claude Code en %USERPROFILE%\.claude.json)
+if ($SkipMcp) {
+    Write-Host "`n[omitido] Registro de MCP globales (-SkipMcp)." -ForegroundColor Yellow
+} elseif (-not $ClaudeCmd) {
+    Write-Warning "No se encontro 'claude' en PATH: instala Claude Code y vuelve a ejecutar para registrar los MCP globales."
+} else {
+    Write-Host "`n==> Registrando MCP globales (scope user):" -ForegroundColor Cyan
+    $McpFile = Join-Path $SuiteRoot "global\mcp.user.json"
+    $Config = Get-Content -Path $McpFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($Prop in $Config.mcpServers.PSObject.Properties) {
+        $Name = $Prop.Name
+        $Server = $Prop.Value
+        $ArgList = @($Server.args) | Where-Object { $_ -ne $null }
+        $ServerCmd = (@($Server.command) + $ArgList) -join " "
+        # Re-registro idempotente: quitar la entrada previa (si no existe, se ignora el error)
+        [void](Invoke-Cmd "claude mcp remove $Name --scope user >nul 2>nul")
+        $Code = Invoke-Cmd "claude mcp add --scope user $Name -- $ServerCmd"
+        if ($Code -eq 0) {
+            Write-Host "    [ok]    $Name -> $ServerCmd" -ForegroundColor Green
+        } else {
+            Write-Host "    [error] $Name (exit $Code)" -ForegroundColor Red
+        }
+    }
+}
+
+# 3. context-mode como plugin de Claude Code (hooks + MCP + skills)
+if ($SkipContextMode) {
+    Write-Host "`n[omitido] Plugin context-mode (-SkipContextMode)." -ForegroundColor Yellow
+} elseif ($ClaudeCmd) {
+    Write-Host "`n==> Instalando plugin context-mode:" -ForegroundColor Cyan
+    [void](Invoke-Cmd "claude plugin marketplace add mksglu/context-mode")
+    $Code = Invoke-Cmd "claude plugin install context-mode@context-mode"
+    if ($Code -eq 0) {
+        Write-Host "    [ok] context-mode@context-mode" -ForegroundColor Green
+    } else {
+        Write-Warning "No se pudo instalar context-mode (exit $Code). Instalalo manualmente: claude plugin install context-mode@context-mode"
+    }
+}
+
+# 4. Prerequisitos
 Write-Host "`n==> Verificando prerequisitos en Windows PATH:" -ForegroundColor Cyan
 $Checks = @(
+    @{ Cmd = "claude";              Hint = "Instala Claude Code: https://code.claude.com (instalador nativo de Windows)" },
     @{ Cmd = "node";                Hint = "Instala Node 22+ LTS: winget install OpenJS.NodeJS.LTS" },
-    @{ Cmd = "pnpm";                Hint = "Activa pnpm: corepack enable && corepack prepare pnpm@10 --activate" },
-    @{ Cmd = "git";                 Hint = "winget install Git.Git" },
+    @{ Cmd = "pnpm";                Hint = "Activa pnpm: corepack enable; corepack prepare pnpm@10 --activate" },
+    @{ Cmd = "git";                 Hint = "winget install Git.Git (Claude Code en Windows usa Git Bash)" },
     @{ Cmd = "gh";                  Hint = "winget install GitHub.cli" },
     @{ Cmd = "docker";              Hint = "Docker Desktop o Rancher Desktop para Postgres/Mailpit/Semgrep/Trivy" },
-    @{ Cmd = "uvx";                 Hint = "winget install astral-sh.uv (para Fetch MCP)" },
     @{ Cmd = "codebase-memory-mcp"; Hint = "Descarga el binario Windows y agregalo al PATH (ver INSTALL_AND_SMOKE_TEST.md)" },
     @{ Cmd = "vtracer";             Hint = "Opcional fase assets: descarga binario Windows o cargo install vtracer" }
 )
-
 foreach ($Item in $Checks) {
     $Found = Get-Command $Item.Cmd -ErrorAction SilentlyContinue
     if ($Found) {
@@ -67,10 +118,15 @@ foreach ($Item in $Checks) {
 $NodeCmd = Get-Command node -ErrorAction SilentlyContinue
 if ($NodeCmd) {
     $NodeVersion = (& node -v).Trim()
-    $Major = [int]($NodeVersion.TrimStart("v").Split(".")[0])
+    $Parts = $NodeVersion.TrimStart("v").Split(".")
+    $Major = [int]$Parts[0]
+    $Minor = [int]$Parts[1]
     if ($Major -lt 22) {
         Write-Warning "Detectado Node $NodeVersion. Esta suite exige Node 22+ LTS (Node 20 alcanzo EOL en abril 2026)."
     }
+    if (-not $SkipContextMode -and ($Major -lt 24 -or ($Major -eq 24 -and $Minor -lt 15))) {
+        Write-Warning "context-mode requiere Node >= 24.15.0 (detectado $NodeVersion)."
+    }
 }
 
-Write-Host "`nSincronizacion global finalizada." -ForegroundColor Cyan
+Write-Host "`nSincronizacion global finalizada. Verifica con: claude mcp list  y  /plugin dentro de Claude Code." -ForegroundColor Cyan

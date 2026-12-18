@@ -1,7 +1,8 @@
 ---
-trigger: glob
-globs: "**/mongo/**/*.ts, **/*.schema.ts, **/collections/**/*.ts"
-description: Estándares de modelado, índices ESR y rendimiento para MongoDB (cuando exista ADR)
+paths:
+  - "**/mongo/**/*.ts"
+  - "**/*.schema.ts"
+  - "**/collections/**/*.ts"
 ---
 
 # Reglas de MongoDB (Uso Condicional por ADR)

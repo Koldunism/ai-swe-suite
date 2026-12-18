@@ -1,13 +1,15 @@
 ---
 name: systematic-debug
-description: Usar ante cualquier bug, fallo de test, error de hidratación, fallo de build o comportamiento inesperado: impone debugging científico en 4 fases (causa raíz, patrón, hipótesis única, test rojo-verde) con regla estricta de parada tras 3 fallos para impedir parcheo a ciegas.
+description: "Usar ante cualquier bug, fallo de test, error de hidratación, fallo de build o comportamiento inesperado: impone debugging científico en 4 fases (causa raíz, patrón, hipótesis única, test rojo-verde) con regla estricta de parada tras 3 fallos para impedir parcheo a ciegas."
+argument-hint: "[síntoma o comando que falla]"
+model: opus
 ---
 
 # Systematic Debug — Debugging Científico y Regla de los 3 Fallos
 
-- **Modelo recomendado:** `Gemini 4 Argon`
+- **Modelo:** `Claude Opus` (fijado con `model: opus` en el frontmatter).
 - **Dependencias:** `codebase-memory-mcp`, `context-mode` (para aislar logs largos y stack traces sin saturar el contexto), `pnpm`.
-- **Referencia bajo demanda:** Leer `references/root-cause-and-defense.md` cuando el origen del dato corrupto esté varios niveles arriba del punto de fallo o ante bugs intermitentes (*flaky*).
+- **Referencia bajo demanda:** Leer [`references/root-cause-and-defense.md`](references/root-cause-and-defense.md) cuando el origen del dato corrupto esté varios niveles arriba del punto de fallo o ante bugs intermitentes (*flaky*).
 
 ## Ley de Hierro
 **PROHIBIDO proponer o escribir cualquier fix antes de demostrar con evidencia la causa raíz exacta.** Arreglar síntomas en el lugar donde explotan esparce bugs ocultos por todo el sistema.
@@ -18,7 +20,7 @@ description: Usar ante cualquier bug, fallo de test, error de hidratación, fall
 1. **Leer el error completo:** Captura el stack trace entero (vía `context-mode` si supera 40 líneas), códigos HTTP, logs de servidor y consola. No resumas ni saltees líneas.
 2. **Reproducir de forma determinista:** Identifica los pasos exactos o comando que disparan el fallo el 100% de las veces. Si es intermitente, documenta condiciones (timing, caché, orden de tests).
 3. **Revisar cambios recientes:** Ejecuta `git diff` / `git log -n 5 --oneline` para verificar qué cambió justo antes del fallo.
-4. **Rastreo hacia atrás (*Root-Cause Tracing*):** Usa `codebase-memory-mcp` para seguir la cadena de llamadas desde el punto del error hasta la frontera donde nació el dato inválido o estado corrupto (ver `references/root-cause-and-defense.md`).
+4. **Rastreo hacia atrás (*Root-Cause Tracing*):** Usa `codebase-memory-mcp` para seguir la cadena de llamadas desde el punto del error hasta la frontera donde nació el dato inválido o estado corrupto (ver [`references/root-cause-and-defense.md`](references/root-cause-and-defense.md)).
 
 ### Fase 2: Análisis de Patrón
 1. Busca un caso similar dentro del mismo repositorio que **sí funcione** usando `codebase-memory-mcp`.

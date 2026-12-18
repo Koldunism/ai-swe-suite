@@ -55,7 +55,7 @@ $PlaceholderPatterns = @(
     '\[TODO\]',
     '(?m)\bTBD\b',
     '\[skill\]',
-    '\[Argon/Hydrogen\]'
+    '\[Opus/Sonnet\]'
 )
 
 foreach ($Pat in $PlaceholderPatterns) {

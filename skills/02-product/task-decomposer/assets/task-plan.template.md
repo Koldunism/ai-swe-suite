@@ -19,7 +19,7 @@ graph LR
 ## 3. Tareas Atómicas
 
 ### T-01: [Título imperativo]
-- **Modelo:** `[Argon]` | `[Hydrogen]`
+- **Modelo:** `[Opus]` | `[Sonnet]`
 - **Skill ejecutor:** `/db-modeler` | `/api-builder` | `/ui-builder` | `/web-assets` | `/qa-verifier`
 - **Depende de:** Ninguna
 - **Archivos:** `ruta/exacta.ts`, `ruta/exacta.spec.ts`

@@ -1,7 +1,11 @@
 ---
-trigger: glob
-globs: "apps/web/**/*.ts, apps/web/**/*.tsx, src/app/**/*.ts, src/app/**/*.tsx, src/components/**/*.ts, src/components/**/*.tsx"
-description: Estándares de Next.js App Router, React 19, seguridad de Server Components y DESIGN.md
+paths:
+  - "apps/web/**/*.ts"
+  - "apps/web/**/*.tsx"
+  - "src/app/**/*.ts"
+  - "src/app/**/*.tsx"
+  - "src/components/**/*.ts"
+  - "src/components/**/*.tsx"
 ---
 
 # Reglas de Frontend Next.js + React + UI

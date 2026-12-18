@@ -1,13 +1,14 @@
 ---
 name: qa-verifier
-description: Usar antes de abrir un Pull Request o cerrar una historia/épica para ejecutar la compuerta completa de calidad: análisis estático, Vitest, build de producción, tests E2E Playwright anti-flakiness (aislando salidas con context-mode) y verificación exploratoria en el navegador integrado de Antigravity.
+description: "Usar antes de abrir un Pull Request o cerrar una historia/épica para ejecutar la compuerta completa de calidad: análisis estático, Vitest, build de producción, tests E2E Playwright anti-flakiness (aislando salidas con context-mode) y verificación exploratoria en un navegador real (Playwright MCP o Claude in Chrome)."
+model: sonnet
 ---
 
 # QA Verifier — Pirámide de Testing, Playwright Anti-Flakiness y Gate Pre-PR
 
-- **Modelo recomendado:** `Gemini 4 Hydrogen` (ejecución mecánica de compuertas y redacción de specs E2E estándar). Si descubre un fallo no trivial de lógica o concurrencia, **no parchear a ciegas**: derivar a `/systematic-debug` con `Gemini 4 Argon`.
-- **Dependencias:** `context-mode` (obligatorio para capturar salidas extensas de Vitest, `next build` y Playwright sin inundar la ventana de contexto), **Navegador integrado de Google Antigravity**, `pnpm`, `Biome`, `Vitest`, `Playwright CLI`.
-- **Referencia bajo demanda:** Leer `references/playwright-and-qa-matrix.md` antes de escribir o corregir tests E2E en Playwright o configurar `playwright.config.ts`.
+- **Modelo:** `Claude Sonnet` (fijado con `model: sonnet`; ejecución mecánica de compuertas y redacción de specs E2E estándar). Si descubre un fallo no trivial de lógica o concurrencia, **no parchear a ciegas**: derivar a `/systematic-debug` con `Claude Opus`.
+- **Dependencias:** `context-mode` (obligatorio para capturar salidas extensas de Vitest, `next build` y Playwright sin inundar la ventana de contexto), **navegador real** (`Playwright MCP` o Claude in Chrome `/chrome`), `pnpm`, `Biome`, `Vitest`, `Playwright CLI`.
+- **Referencia bajo demanda:** Leer [`references/playwright-and-qa-matrix.md`](references/playwright-and-qa-matrix.md) antes de escribir o corregir tests E2E en Playwright o configurar `playwright.config.ts`.
 
 ## Ley de Hierro
 **PROHIBIDO dar un PR o historia por "verificada" asumiendo que un chequeo implica otro.** Un linter verde no prueba que TypeScript compile; TypeScript verde no prueba que el build de producción pase; los tests unitarios verdes no prueban que el flujo funcione en el navegador real. Cada compuerta debe ejecutarse en el mismo turno y retornar `exit code 0` real.
@@ -50,7 +51,7 @@ pnpm build
 
 ### Paso 5: Compuerta E2E en Playwright (Anti-Flakiness)
 Si la historia incluye flujos críticos de usuario (registro/login, checkout, creación/edición principal, permisos visibles):
-1. Lee `references/playwright-and-qa-matrix.md` y verifica (o crea) el spec E2E cumpliendo sin excepciones:
+1. Lee [`references/playwright-and-qa-matrix.md`](references/playwright-and-qa-matrix.md) y verifica (o crea) el spec E2E cumpliendo sin excepciones:
    - Locators por accesibilidad: `getByRole` → `getByLabel` → `getByText` → `getByTestId` (cero selectores CSS/XPath frágiles).
    - **Cero `page.waitForTimeout(...)`**; solo aserciones *web-first* auto-reintentables.
    - Estado aislado por test creado vía API/seed (nunca encadenando tests dependientes).
@@ -61,8 +62,8 @@ Si la historia incluye flujos críticos de usuario (registro/login, checkout, cr
    pnpm test:e2e
    ```
 
-### Paso 6: Verificación Exploratoria en Navegador Integrado de Antigravity
-Abre la app en `http://localhost:3000` (o puerto del proyecto) con el **navegador integrado de Antigravity** y valida:
+### Paso 6: Verificación Exploratoria en Navegador Real
+Abre la app en `http://localhost:3000` (o puerto del proyecto) en el navegador (Playwright MCP con `browser_resize` para cada viewport, o Claude in Chrome) y valida:
 1. **Responsive real:** Viewport Mobile (`375×812`) y Desktop (`1440×900`) — cero overflow horizontal, cero textos cortados ilegibles, botones primarios >= `44×44px` en móvil.
 2. **Consola y Red:** **0 errores en consola** (especialmente *React hydration mismatches*), **0 peticiones 4xx/5xx inesperadas** en Network.
 3. **Teclado y estados:** Recorre el formulario/flujo principal usando solo `Tab`, `Enter` y `Escape`; comprueba estado vacío, estado de error de validación y deshabilitación contra doble clic al enviar.
@@ -81,7 +82,7 @@ Abre la app en `http://localhost:3000` (o puerto del proyecto) con el **navegado
 | Unit & Integración | `pnpm test -- --run` | PASS / FAIL (N passed) | |
 | Build Producción | `pnpm build` | PASS / FAIL (exit X) | |
 | E2E Playwright | `pnpm test:e2e` | PASS / FAIL / N/A | |
-| Browser Antigravity | 375px + 1440px | PASS / FAIL | Consola: 0 err · Red: 0 err |
+| Navegador real | 375px + 1440px | PASS / FAIL | Consola: 0 err · Red: 0 err |
 
 ### Fallos Reproducibles (si los hay)
 1. **[Archivo / Ruta]:** Pasos exactos, error real y siguiente acción (`/systematic-debug`).
@@ -97,7 +98,7 @@ Abre la app en `http://localhost:3000` (o puerto del proyecto) con el **navegado
 | "Un test falló pero seguro es basura del entorno; pongo APTO con nota." | Prohibido aprobar con fallos rojos. Investiga y demuestra causa o marca `BLOQUEADO`. |
 
 ## Stop Conditions
-- **Éxito:** Todas las compuertas aplicables en `exit code 0`, 0 errores en navegador integrado y reporte QA emitido. Recomendar abrir sesión limpia en *Agent Manager* para ejecutar `/code-auditor`.
+- **Éxito:** Todas las compuertas aplicables en `exit code 0`, 0 errores en el navegador real y reporte QA emitido. Recomendar ejecutar `/code-auditor` (corre en un subagente con contexto aislado).
 - **Fallo de test o build:** No encadenar más de 2 ajustes triviales de spec; si el fallo apunta a código de producción, detener y derivar a `/systematic-debug`.
 
 ## Verification-Before-Completion Gate

@@ -1,7 +1,10 @@
 ---
-trigger: glob
-globs: "**/db/**/*.ts, **/drizzle/**/*.sql, **/migrations/**/*, **/auth/**/*.ts, drizzle.config.ts"
-description: Estándares para PostgreSQL en Neon, Drizzle ORM, migraciones zero-downtime y Better Auth
+paths:
+  - "**/db/**/*.ts"
+  - "**/drizzle/**/*.sql"
+  - "**/migrations/**/*"
+  - "**/auth/**/*.ts"
+  - "drizzle.config.ts"
 ---
 
 # Reglas de PostgreSQL (Neon), Drizzle ORM y Better Auth

@@ -1,14 +1,16 @@
 ---
 name: sec-shield
-description: Usar antes de un release, tras cambios en Auth/pagos/infraestructura o al modificar reglas y MCPs para ejecutar una auditoría de seguridad completa a $0: runtime Node 22+ y CVEs Next.js, pnpm audit, Semgrep CE, Trivy (vulnerabilidades, secretos y Docker), hardening de Better Auth/Neon y escaneo AgentShield sobre .agents/.
+description: "Usar antes de un release, tras cambios en Auth/pagos/infraestructura o al modificar reglas y MCPs para ejecutar una auditoría de seguridad completa a $0: runtime Node 22+ y CVEs Next.js, pnpm audit, Semgrep CE, Trivy (vulnerabilidades, secretos y Docker), hardening de Better Auth/Neon y escaneo AgentShield sobre la configuración de Claude Code (.claude/, CLAUDE.md, .mcp.json)."
+model: opus
+disallowed-tools: "Edit, Write, NotebookEdit"
 ---
 
 # Sec Shield — Auditoría AppSec, Supply Chain y Seguridad Agéntica ($0)
 
-- **Modelo recomendado:** `Gemini 4 Argon`
+- **Modelo:** `Claude Opus` (fijado con `model: opus` en el frontmatter).
 - **Modo operativo:** **Solo lectura y diagnóstico.** Produce un reporte de seguridad y checklist de remediación; nunca rota secretos ni modifica producción por su cuenta.
 - **Dependencias (100% gratuitas):** `pnpm audit`, `Semgrep CE` (local o vía Docker), `Trivy` (local o vía Docker), `npx ecc-agentshield`, `context-mode` (para salidas extensas de escáneres).
-- **Referencia bajo demanda:** Leer `references/security-checklist-2026.md` durante la auditoría manual de código e infraestructura.
+- **Referencia bajo demanda:** Leer [`references/security-checklist-2026.md`](references/security-checklist-2026.md) durante la auditoría manual de código e infraestructura.
 
 ## Ley de Hierro
 **Ninguna app se despliega a producción sin pasar las 4 capas de auditoría: (1) Runtime y CVEs críticos, (2) Escaneo SAST/SCA/Secretos determinista, (3) Revisión de Auth/Headers/DB, y (4) Auditoría agéntica con `AgentShield`.** Si un escáner no está instalado localmente, reportar explícitamente `[NO EJECUTADO — FALTA BINARIO]` y proveer el comando exacto o correrlo vía Docker; jamás marcarlo como aprobado.
@@ -40,7 +42,7 @@ Ejecuta en PowerShell (aislando salidas extensas con `context-mode`; usar Docker
    *(Alternativa Docker si falta binario local: `docker run --rm -v "${PWD}:/src" aquasec/trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL /src`.)*
 
 ### Capa 3: Auditoría Manual Dirigida (AppSec Web Fullstack)
-Lee `references/security-checklist-2026.md` y verifica en el código real:
+Lee [`references/security-checklist-2026.md`](references/security-checklist-2026.md) y verifica en el código real:
 - **Auth & Sesiones (Better Auth):** `BETTER_AUTH_SECRET` validado (>= 32 chars), `trustedOrigins` explícitos (sin wildcard `*`), `httpOnly`, `useSecureCookies: true` en prod, *rate limiting* activo en login/signup/reset, cookies compatibles con Safari ITP en Perfil Monorepo.
 - **Autorización y Anti-IDOR:** Muestreo de al menos 3 endpoints/Server Actions mutables confirmando validación Zod + chequeo de propiedad en DAL/caso de uso.
 - **Headers HTTP de Seguridad (`next.config.*` / Helmet en NestJS):** `Content-Security-Policy`, `Strict-Transport-Security` (HSTS), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, protección clickjacking (`frame-ancestors`).
@@ -51,10 +53,10 @@ Lee `references/security-checklist-2026.md` y verifica en el código real:
    ```powershell
    cmd /c npx -y ecc-agentshield scan --path "." --supply-chain
    ```
-2. Audita manualmente `.agents/mcp_config.json` y `%USERPROFILE%\.gemini\config\mcp_config.json`:
+2. Audita manualmente `.mcp.json`, `.claude/settings.json`, `.claude/settings.local.json` y los MCP de ámbito usuario (`claude mcp list`; se guardan en `%USERPROFILE%\.claude.json`):
    - Confirmar que **PostHog MCP** tiene `POSTHOG_READ_ONLY: "true"` y usa key de solo lectura.
    - Confirmar que **Neon MCP** apunta solo a entorno dev/branching y jamás contiene secretos hardcodeados en texto plano (solo `${VAR}`), ni acceso libre de escritura a producción.
-   - Confirmar que ninguna regla o skill contiene instrucciones inseguras (ej. "desactivar TLS", "ejecutar `--no-verify`", "leer `.env` y enviarlo a URL externa").
+   - Confirmar que ninguna regla o skill contiene instrucciones inseguras (ej. "desactivar TLS", "ejecutar `--no-verify`", "leer `.env` y enviarlo a URL externa"), revisando `CLAUDE.md`, `.claude/rules/`, `.claude/skills/` y cualquier `hooks` o regla `permissions.allow` demasiado amplia (ej. `Bash(*)`) en los `settings`.
 
 ## Formato del Reporte de Seguridad
 
@@ -80,7 +82,7 @@ Lee `references/security-checklist-2026.md` y verifica en el código real:
 | :--- | :--- |
 | "Es un MVP chico, nadie me va a atacar todavía." | Los bots automatizados escanean subdominios `.pages.dev`, endpoints `/api/auth`, variables expuestas y CVEs de Next.js minutos después del deploy. |
 | "No tengo Trivy ni Semgrep instalados en Windows, marco PASS manual." | Prohibido falsificar resultados. Usar los comandos Docker incluidos o marcar explícitamente `[NO EJECUTADO]` y resolver en CI (`ci.yml`). |
-| "Pego mi `POSTHOG_API_KEY` directo en `.agents/mcp_config.json`, el repo es privado." | Los repos privados se comparten, se filtran o se vuelven públicos accidentalmente. Siempre variables de entorno `${VAR}` y nunca secretos commiteados. |
+| "Pego mi `POSTHOG_API_KEY` directo en `.mcp.json`, el repo es privado." | Los repos privados se comparten, se filtran o se vuelven públicos accidentalmente. Siempre variables de entorno `${VAR}` y nunca secretos commiteados. |
 
 ## Stop Conditions
 - **Éxito:** Todas las capas evaluadas con evidencia real (o marcada explícitamente cualquier herramienta ausente) y reporte emitido sin haber modificado archivos ni infraestructura.

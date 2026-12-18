@@ -1,11 +1,13 @@
 ---
 name: idea-forge
-description: Usar cuando el usuario propone una nueva idea de negocio, SaaS, webapp o pivote de producto y necesita validarla críticamente, definir ICP, detectar riesgos fatales, fijar apetito de tiempo (Shape Up) y generar docs/01-discovery/idea-brief.md antes de escribir PRD o código.
+description: "Usar cuando el usuario propone una nueva idea de negocio, SaaS, webapp o pivote de producto y necesita validarla críticamente, definir ICP, detectar riesgos fatales, fijar apetito de tiempo (Shape Up) y generar docs/01-discovery/idea-brief.md antes de escribir PRD o código."
+argument-hint: "[idea de negocio]"
+model: opus
 ---
 
 # Idea Forge — Descubrimiento Crítico y Shape Up
 
-- **Modelo recomendado:** `Gemini 4 Argon`
+- **Modelo:** `Claude Opus` (fijado con `model: opus` en el frontmatter).
 - **Dependencias:** Ningún MCP obligatorio. Solo lectura del repo y escritura exclusiva en `docs/01-discovery/idea-brief.md`.
 - **Prohibición:** No escribir código, no elegir librerías ni diseñar pantallas en esta fase.
 
@@ -30,7 +32,7 @@ Nunca lances un cuestionario de 15 preguntas de golpe. Avanza por rondas cortas 
 Antes de redactar el archivo final, presenta los **3 a 5 supuestos más peligrosos** (si fallan, el negocio muere) ordenados por impacto, junto con una forma barata de validarlos antes o durante el MVP.
 
 ### Paso 4: Escritura del artefacto y Gate humano
-Solo tras confirmación explícita del usuario, genera `docs/01-discovery/idea-brief.md` siguiendo `.agents/templates/docs/idea-brief.template.md`.
+Solo tras confirmación explícita del usuario, genera `docs/01-discovery/idea-brief.md` siguiendo [`assets/idea-brief.template.md`](assets/idea-brief.template.md).
 
 ## Tabla Anti-Racionalización
 

@@ -1,15 +1,16 @@
 ---
 name: ui-builder
-description: Usar cuando se construyen páginas o componentes frontend en Next.js App Router y React 19 a partir de una tarea atómica y DESIGN.md: respeta Server Components por defecto, evita fugas de props RSC, implementa estados vacío/carga/error/éxito, accesibilidad WCAG 2.2 AA y verifica en el navegador integrado de Antigravity.
+description: "Usar cuando se construyen páginas o componentes frontend en Next.js App Router y React 19 a partir de una tarea atómica y DESIGN.md: respeta Server Components por defecto, evita fugas de props RSC, implementa estados vacío/carga/error/éxito, accesibilidad WCAG 2.2 AA y verifica la vista en un navegador real (Playwright MCP o Claude in Chrome)."
+argument-hint: "[T-XX]"
 ---
 
 # UI Builder — Next.js App Router, DESIGN.md y Verificación en Navegador
 
-- **Modelo recomendado:** `Gemini 4 Hydrogen` (vistas estándar sobre `DESIGN.md`) o `Gemini 4 Argon` (flujos complejos con estado optimista, formularios multi-paso o alta interactividad).
-- **Dependencias:** `Context7 MCP`, `Penpot MCP` (opcional si el diseño está abierto en Penpot), **Navegador integrado de Google Antigravity** (obligatorio para verificación visual y consola).
+- **Modelo recomendado:** `Claude Sonnet` (vistas estándar sobre `DESIGN.md`) o `Claude Opus` (flujos complejos con estado optimista, formularios multi-paso o alta interactividad). Hereda el modelo de la sesión: ajústalo con `/model` según la etiqueta de la tarea.
+- **Dependencias:** `Context7 MCP`, `Penpot MCP` (opcional si el diseño está abierto en Penpot), **Navegador real** vía `Playwright MCP` (servidor `playwright` en `.mcp.json`) o **Claude in Chrome** (`/chrome`) (obligatorio para verificación visual, consola y red).
 
 ## Ley de Hierro
-**Ninguna vista de UI se declara terminada sin abrirla en el navegador integrado de Antigravity (desktop y móvil), comprobar cero errores de consola/red y confirmar que ningún dato sensible se filtró en las props de un Client Component.**
+**Ninguna vista de UI se declara terminada sin abrirla en un navegador real (Playwright MCP o Claude in Chrome) (desktop y móvil), comprobar cero errores de consola/red y confirmar que ningún dato sensible se filtró en las props de un Client Component.**
 
 ## Protocolo de Ejecución
 
@@ -38,14 +39,14 @@ description: Usar cuando se construyen páginas o componentes frontend en Next.j
    - Botones primarios móviles >= `44×44px`, iconos vía `lucide-react`, imágenes con `width`/`height` o `aspect-ratio` explícito y respeto a `prefers-reduced-motion`.
    - Instrumentar los eventos PostHog exactos (`objeto_verbo`) que declare la tarea (sin enviar PII sensible).
 
-### Paso 4: Verificación Determinista + Navegador Integrado de Antigravity
+### Paso 4: Verificación Determinista + Navegador Real
 1. Ejecuta en PowerShell:
    ```powershell
    pnpm typecheck
    pnpm lint
    pnpm test <componente-si-aplica>
    ```
-2. Abre la ruta real en `http://localhost:3000/...` con el **navegador integrado de Antigravity**:
+2. Abre la ruta real en `http://localhost:3000/...` en el navegador (Playwright MCP: `browser_navigate`, `browser_resize`, `browser_snapshot`, `browser_console_messages`, `browser_network_requests`; o Claude in Chrome):
    - Inspecciona en viewport **Desktop (1440px)** y **Mobile (375px)** verificando que no haya scroll horizontal roto ni texto solapado.
    - Recorre el flujo interactivo principal (incluyendo validación de error).
    - Confirma **0 errores en consola del navegador** (incluidos *hydration mismatches*) y **0 peticiones 4xx/5xx inesperadas** en red.
@@ -56,11 +57,11 @@ description: Usar cuando se construyen páginas o componentes frontend en Next.j
 | :--- | :--- |
 | "Pongo `'use client'` arriba de toda la página para evitar problemas con hooks." | Infla el bundle JS, empeora LCP y rompe el modelo RSC. Baja `'use client'` solo al componente hoja interactivo. |
 | "Paso el objeto `user` directo al `<ProfileCard />`, total solo renderizo `user.name`." | Next.js serializa **todas** las propiedades del objeto en el payload RSC visible en el navegador. Mapea siempre a un DTO `{ id, name, avatarUrl }`. |
-| "Compiló en `tsc`, seguro se ve bien en el navegador." | Los errores de hidratación, contrastes rotos, overflow en 375px y fallos de red solo aparecen al ejecutar la vista real. Verifica en el navegador integrado. |
+| "Compiló en `tsc`, seguro se ve bien en el navegador." | Los errores de hidratación, contrastes rotos, overflow en 375px y fallos de red solo aparecen al ejecutar la vista real. Verifica en el navegador real. |
 
 ## Stop Conditions
-- **Éxito:** `pnpm typecheck`, `pnpm lint`, tests de componente y recorrido en navegador integrado (375px y 1440px) sin errores de consola ni hidratación.
+- **Éxito:** `pnpm typecheck`, `pnpm lint`, tests de componente y recorrido en navegador real (375px y 1440px) sin errores de consola ni hidratación.
 - **Fallo de servidor local:** Si el dev server no está levantado o faltan variables de entorno locales, informar al usuario qué falta o levantar `pnpm dev` si está permitido en el repo; no inventar resultados visuales sin haber cargado la página.
 
 ## Verification-Before-Completion Gate
-Reporta: (1) comandos deterministas en `exit code 0`, (2) rutas verificadas en navegador integrado en 375px y 1440px con estado de consola/red, y (3) confirmación explícita de DTO limpio hacia Client Components.
+Reporta: (1) comandos deterministas en `exit code 0`, (2) rutas verificadas en navegador real en 375px y 1440px con estado de consola/red, y (3) confirmación explícita de DTO limpio hacia Client Components.

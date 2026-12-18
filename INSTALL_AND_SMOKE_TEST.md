@@ -1,60 +1,49 @@
-# Guía de Instalación y Smoke Test — Windows + Google Antigravity
+# Guía de Instalación y Smoke Test — Windows + Claude Code
 
-Esta guía te lleva desde descomprimir `ai-swe-suite.zip` hasta tener tu entorno de AI Software Engineer operando de punta a punta en **Google Antigravity** con **$0 adicional**.
+Esta guía te lleva desde clonar/descomprimir `ai-swe-suite` hasta tener tu entorno de AI Software Engineer operando de punta a punta en **Claude Code** con **$0 adicional** sobre tu suscripción de Claude.
 
 ---
 
 ## Paso 1: Desbloquear y versionar el repositorio maestro (2 min)
 
-Windows marca los scripts `.ps1` descargados en un `.zip` como externos (*Mark of the Web*).
-
-1. Descomprime `ai-swe-suite.zip` en una carpeta fija, por ejemplo `C:\dev\ai-swe-suite`.
-2. Abre **PowerShell** en `C:\dev\ai-swe-suite` y ejecuta:
+1. Coloca la suite en una carpeta fija, por ejemplo `C:\dev\ai-swe-suite`.
+2. Si vino en un `.zip`, desbloquea los scripts (*Mark of the Web*):
    ```powershell
    Get-ChildItem -Path . -Recurse | Unblock-File
    ```
-3. (Recomendado) Inicializa Git y súbelo a un repositorio privado en tu GitHub para versionar tus futuras mejoras:
-   ```powershell
-   git init
-   git add .
-   git commit -m "chore: initial ai-swe-suite setup"
-   ```
-4. Si PowerShell bloquea la ejecución de scripts locales por política de usuario, habilítala solo para tu usuario (no requiere Administrador):
+3. Si PowerShell bloquea scripts locales, habilítalos solo para tu usuario:
    ```powershell
    Set-ExecutionPolicy -Scope CurrentUser -ExecutionPolicy RemoteSigned
    ```
 
 ---
 
-## Paso 2: Instalar prerequisitos locales en Windows (5–10 min)
-
-Ejecuta en PowerShell lo que te falte de la lista base:
+## Paso 2: Instalar prerequisitos en Windows (5–10 min)
 
 ```powershell
-# 1. Node.js 22+ LTS (Node 20 esta prohibido por EOL abril 2026)
+# 1. Claude Code (instalador nativo de Windows; ver https://code.claude.com) y login
+claude --version
+
+# 2. Node.js 22+ LTS (Node 20 prohibido por EOL abril 2026; el plugin context-mode pide Node >= 24.15)
 winget install OpenJS.NodeJS.LTS
 
-# 2. Activar pnpm via Corepack
+# 3. pnpm via Corepack
 corepack enable
 corepack prepare pnpm@10 --activate
 
-# 3. Git y GitHub CLI (para crear Issues/PRs desde skills)
+# 4. Git (Claude Code en Windows usa Git Bash) y GitHub CLI
 winget install Git.Git
 winget install GitHub.cli
 gh auth login
 
-# 4. uv / uvx (para ejecutar Fetch MCP sin friccion)
-winget install astral-sh.uv
-
-# 5. Docker Desktop o Rancher Desktop (para Postgres 16 + Mailpit + Semgrep/Trivy local)
-#    Descargar e instalar si aun no lo tienes activo.
+# 5. Docker Desktop o Rancher Desktop (Postgres 16 + Mailpit + Semgrep/Trivy local)
 ```
 
-### Herramientas clave de la suite (Ahorro de tokens y Assets SVG)
+### Herramientas clave de la suite
 
-1. **`codebase-memory-mcp` (Binario local en C — Ahorro de tokens en lectura de código):**
-   - Descarga el binario precompilado para Windows (`codebase-memory-mcp.exe`) desde los Releases oficiales en GitHub (`DeusData/codebase-memory-mcp`).
-   - Guárdalo en `%USERPROFILE%\.local\bin\codebase-memory-mcp.exe` y añade `%USERPROFILE%\.local\bin` a tu variable de entorno `PATH` de usuario:
+1. **`codebase-memory-mcp`** (ahorro de tokens en lectura de código):
+   - Descarga `codebase-memory-mcp.exe` desde los Releases de `DeusData/codebase-memory-mcp`.
+   - Guárdalo en `%USERPROFILE%\.local\bin\` y añade esa carpeta al `PATH` de usuario:
      ```powershell
      New-Item -ItemType Directory -Path "$env:USERPROFILE\.local\bin" -Force | Out-Null
      $UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
@@ -62,68 +51,63 @@ winget install astral-sh.uv
        [Environment]::SetEnvironmentVariable("Path", "$UserPath;$env:USERPROFILE\.local\bin", "User")
      }
      ```
-   - Cierra y reabre PowerShell y verifica: `codebase-memory-mcp --help`.
-2. **`context-mode` y `Context7`:** Se ejecutan automáticamente bajo demanda vía `cmd /c npx` configurado en `global/mcp_config.global.json` (no requieren instalación manual previa).
-3. **`vtracer` (Opcional, para fase `/web-assets` — PNG a SVG comercial a $0):**
-   - Descarga el ejecutable Windows desde los Releases oficiales de `visioncortex/vtracer` y cópialo a `%USERPROFILE%\.local\bin\vtracer.exe` (o `cargo install vtracer` si tienes Rust).
-4. **CLIs opcionales de despliegue y seguridad (cuando llegues a Fases 6–7):**
-   - `winget install AquaSecurity.Trivy` (o usar Trivy vía Docker incluido en `/sec-shield`).
-   - `pnpm add -g wrangler` (Cloudflare) y `pnpm add -g @railway/cli` (solo si usas Perfil Monorepo).
+   - Si no lo instalas, los skills recurren a `Grep`/`Glob` y al subagente `Explore`.
+2. **`Context7`**: se ejecuta bajo demanda vía `cmd /c npx` (lo registra `sync-global.ps1`).
+3. **`context-mode`**: se instala como **plugin** de Claude Code (lo hace `sync-global.ps1`; manual: `claude plugin marketplace add mksglu/context-mode` + `claude plugin install context-mode@context-mode`).
+4. **`vtracer`** (opcional, fase `/web-assets`): binario Windows de `visioncortex/vtracer` en `%USERPROFILE%\.local\bin\vtracer.exe` (o `cargo install vtracer`).
+5. **CLIs de despliegue y seguridad** (fases 6–7): `winget install AquaSecurity.Trivy`, `pnpm add -g wrangler`, `pnpm add -g @railway/cli` (solo Perfil Monorepo).
 
 ---
 
-## Paso 3: Sincronizar configuración global en Google Antigravity
+## Paso 3: Sincronizar configuración global
 
-Desde `C:\dev\ai-swe-suite`, ejecuta:
+Desde `C:\dev\ai-swe-suite`:
 
 ```powershell
 .\scripts\sync-global.ps1
 ```
 
-Qué hace este script:
-- Copia `global\AGENTS.md` → `%USERPROFILE%\.gemini\AGENTS.md` (creando backup automático si ya tenías uno).
-- Copia `global\mcp_config.global.json` → `%USERPROFILE%\.gemini\config\mcp_config.json`.
-- Audita todos tus binarios en `PATH` y te alerta si tu versión de Node es inferior a 22.
+Qué hace:
+- Copia `global\CLAUDE.md` → `%USERPROFILE%\.claude\CLAUDE.md` (backup `.bak.<fecha>` si ya existía).
+- Registra en **ámbito usuario** los MCP de `global\mcp.user.json` (`context7`, `codebase-memory-mcp`) con `claude mcp add --scope user` (idempotente).
+- Instala el plugin `context-mode` (omitible con `-SkipContextMode`).
+- Audita binarios en `PATH` y versión de Node.
 
-Luego ejecuta la auditoría de salud y seguridad de la propia suite:
+Luego audita la suite:
 
 ```powershell
 .\scripts\audit-suite.ps1
 ```
 
 Debes ver:
-- Presupuesto de reglas muy por debajo de `20,000` tokens (`[SALUDABLE]`).
-- Los **18 `SKILL.md`** en `[OK]` con `description` <= 1,024 caracteres.
+- Memoria siempre cargada muy por debajo de 6,000 tokens (`[SALUDABLE]`).
+- 7 reglas en `[OK]` (1 siempre activa + 6 por `paths:`).
+- Los **18 `SKILL.md`** en `[OK]` (frontmatter válido, `name` == carpeta, enlaces locales existentes, sin referencias heredadas).
 - Escaneo limpio de `AgentShield`.
 
 ---
 
-## Paso 4: Verificar servidores MCP dentro de Google Antigravity
+## Paso 4: Verificar MCP en Claude Code
 
-1. Abre **Google Antigravity** (o reinícialo si ya estaba abierto para que recargue `mcp_config.json`).
-2. En el panel lateral del agente, abre **`…` → `MCP Servers` → `Manage MCP Servers`**.
-3. Confirma que aparecen y conectan los **4 MCP globales**:
-   - `context7`
-   - `codebase-memory-mcp`
-   - `context-mode`
-   - `fetch` *(Nota: si no instalaste `uvx`, cambia el comando de `fetch` en `mcp_config.global.json` por `"command": "cmd", "args": ["/c", "npx", "-y", "@modelcontextprotocol/server-fetch"]` y vuelve a correr `sync-global.ps1`.)*
-4. **MCPs por proyecto (`.agents/mcp_config.json`):** No los configures a nivel global. Cada proyecto tiene su propio archivo con:
-   - `neon-dev` (requiere variable de entorno `NEON_DEV_API_KEY` de un proyecto/rama de desarrollo).
-   - `penpot` (`disabled: true` por defecto; actívalo solo cuando trabajes en `/ux-system` o `/ui-builder` con el plugin de Penpot abierto).
-   - `posthog-readonly` (`disabled: true` por defecto; actívalo al lanzar a producción con un Personal API Key de PostHog con permisos **Read-Only** en `POSTHOG_READONLY_PERSONAL_API_KEY`).
+1. `claude mcp list` → deben aparecer `context7` y `codebase-memory-mcp` conectados.
+2. **MCP por proyecto (`.mcp.json`)** — los crea `init-project.ps1`:
+   - `playwright` (activo): verificación visual en navegador real para `/ui-builder` y `/qa-verifier`.
+   - `neon-dev` (activo): requiere `NEON_DEV_API_KEY` de un proyecto/rama de **desarrollo**.
+   - `penpot` (desactivado): actívalo en la fase `/ux-system` con el plugin de Penpot abierto.
+   - `posthog-readonly` (desactivado): actívalo al lanzar a producción con una Personal API Key **Read-Only** en `POSTHOG_READONLY_PERSONAL_API_KEY`.
+3. **Activar/desactivar servidores del proyecto:** edita `.claude/settings.local.json` (no se versiona) moviendo el nombre entre `enabledMcpjsonServers` y `disabledMcpjsonServers`, y reinicia Claude Code. Revisa el estado con `/mcp`.
+4. Alternativa a Playwright MCP: **Claude in Chrome** (`/chrome`).
 
-### Cómo definir las variables de entorno en Windows sin commitear secretos
+### Variables de entorno sin commitear secretos
 ```powershell
 [Environment]::SetEnvironmentVariable("NEON_DEV_API_KEY", "tu_key_dev_aqui", "User")
 [Environment]::SetEnvironmentVariable("POSTHOG_READONLY_PERSONAL_API_KEY", "phx_tu_key_readonly_aqui", "User")
 ```
-*(Reinicia Antigravity tras definir nuevas variables de entorno de usuario para que herede los valores.)*
+*(Abre una terminal nueva antes de ejecutar `claude` para que herede los valores. `.mcp.json` solo contiene referencias `${VAR}`.)*
 
 ---
 
 ## Paso 5: Smoke Test End-to-End (10 minutos)
-
-Antes de arrancar tu primer producto real, valida que el circuito completo funciona sobre un proyecto sandbox temporal:
 
 ### 1. Inicializar proyecto sandbox
 ```powershell
@@ -131,55 +115,53 @@ Antes de arrancar tu primer producto real, valida que el circuito completo funci
 .\scripts\audit-suite.ps1 -TargetPath "C:\dev\smoke-test-app"
 ```
 Comprueba que `C:\dev\smoke-test-app` contiene:
-- `AGENTS.md`
-- `.agents\rules\` (5 reglas planas en Perfil MVP; 6 en Monorepo; +1 con `-IncludeMongo`)
-- `.agents\skills\` (18 carpetas con `SKILL.md` descubribles por Antigravity)
-- `.agents\templates\docs\` (9 plantillas Markdown)
-- `.agents\mcp_config.json`
+- `AGENTS.md` (constitución del proyecto) y `CLAUDE.md` (importa `@AGENTS.md` + notas de Claude Code)
+- `.claude\rules\` (5 reglas en Perfil MVP; 6 en Monorepo; +1 con `-IncludeMongo`)
+- `.claude\skills\` (18 carpetas con `SKILL.md`, cada una con sus `assets/`, `references/` y `scripts/`)
+- `.mcp.json` y `.claude\settings.local.json`
 - `lefthook.yml`, `infra\docker-compose.dev.yml`, `.github\workflows\ci.yml`
 
-### 2. Abrir `C:\dev\smoke-test-app` en Google Antigravity y probar 5 comandos
-1. **Prueba de descubrimiento de skills y criterio crítico (`/idea-forge`):**
-   - En el chat con **Gemini 4 Argon**, escribe:
-     `/idea-forge Quiero hacer un SaaS de gestion de facturas para freelancers en España`
-   - *Resultado esperado:* No te halaga ni escribe código; hace 1–2 preguntas incisivas de *The Mom Test* / *Shape Up* antes de redactar `docs/01-discovery/idea-brief.md`.
-2. **Prueba de `Context7 MCP`:**
-   - Escribe: `/btw Consulta en Context7 como se configura el adaptador Drizzle en Better Auth`
-   - *Resultado esperado:* Invoca `context7` en una consulta lateral sin contaminar el hilo de `/idea-forge`.
-3. **Prueba de `codebase-memory-mcp` + `context-mode`:**
-   - Abre cualquier repo tuyo existente o el sandbox y pide: `"Indexa este repo con codebase-memory-mcp y lista los archivos principales"` y `"Ejecuta un comando de prueba a traves de context-mode"`.
-4. **Prueba de continuidad (`/session-handoff`):**
-   - Cambia el selector de modelo a **Gemini 4 Hydrogen** y escribe:
-     `/session-handoff create`
-   - *Resultado esperado:* Ejecuta `create-handoff.ps1`, redacta `docs/HANDOFF.md`, corre `validate-handoff.ps1` obteniendo `exit code 0` y te sugiere correr `/clear`.
-   - Corre `/clear`, y luego escribe: `/session-handoff resume`
-   - *Resultado esperado:* Ejecuta `check-staleness.ps1` (`[VIGENTE]`) y te presenta el resumen en <= 5 líneas con el siguiente paso exacto.
-5. **Prueba de Docker local (Postgres 16 + Mailpit):**
+> **Proyectos creados con la versión Antigravity:** ejecuta `init-project.ps1 ... -Force` (o `-RefreshSuiteOnly` para solo reglas/skills). El script avisa si encuentra `.agents\`; bórralo manualmente cuando confirmes la migración.
+
+### 2. Abrir el proyecto en Claude Code y probar 5 flujos
+```powershell
+cd C:\dev\smoke-test-app
+claude
+```
+1. **Descubrimiento de skills:** `/skills` → deben listarse los 18. Aprueba los MCP de `.mcp.json` cuando Claude Code lo pida.
+2. **Criterio crítico (`/idea-forge`):**
+   `/idea-forge Quiero hacer un SaaS de gestion de facturas para freelancers en España`
+   - *Esperado:* corre en Opus (frontmatter), no halaga ni escribe código; hace 1–2 preguntas de *The Mom Test* / *Shape Up* antes de redactar `docs/01-discovery/idea-brief.md` desde `assets/idea-brief.template.md`.
+3. **Context7 sin ensuciar el hilo:**
+   `/btw ¿Cómo se configura el adaptador Drizzle en Better Auth? Usa Context7`
+4. **Continuidad (`/session-handoff`):**
+   - `/session-handoff create` → *Esperado:* corre en Sonnet, ejecuta `create-handoff.ps1` desde `${CLAUDE_SKILL_DIR}`, completa `docs/HANDOFF.md`, `validate-handoff.ps1` con `exit code 0` y sugiere `/clear`.
+   - `/clear` y luego `/session-handoff resume` → `check-staleness.ps1` (`[VIGENTE]`) + resumen en ≤ 5 líneas.
+5. **Docker local (Postgres 16 + Mailpit):**
    ```powershell
-   cd C:\dev\smoke-test-app
    docker compose -f infra\docker-compose.dev.yml up -d
    docker compose -f infra\docker-compose.dev.yml ps
    ```
-   - Verifica `postgres` (`healthy`) y abre `http://localhost:8025` para confirmar la bandeja de **Mailpit**.
-   - Al terminar el smoke test, apaga los contenedores: `docker compose -f infra\docker-compose.dev.yml down -v`.
+   - `postgres` en `healthy` y bandeja de **Mailpit** en `http://localhost:8025`.
+   - Al terminar: `docker compose -f infra\docker-compose.dev.yml down -v`.
 
 ---
 
 ## Ciclo Operativo Diario (Chuleta Rápida)
 
-| Fase | Comando en Antigravity | Modelo sugerido | Cuándo correr `/clear` |
+| Fase | Comando en Claude Code | Modelo | Cuándo correr `/clear` |
 | :--- | :--- | :--- | :--- |
-| 1. Descubrimiento | `/idea-forge` → `/market-scout` | `4 Argon` | Tras aprobar `market-research.md` |
-| 2. Producto & Tareas | `/prd-architect` → `/story-refiner` → `/task-decomposer` | `4 Argon` | Tras generar `tasks/*.md` |
-| 3. UX & Assets | `/ux-system` → `/web-assets` | `4 Argon` / `4 Hydrogen` | Tras cerrar `DESIGN.md` y assets |
-| 4. Arquitectura | `/arch-blueprint` | `4 Argon` | Tras pasar `/analyze` con 0 críticos |
-| 5. Implementación | `/db-modeler`, `/api-builder`, `/ui-builder`, `/systematic-debug` | Según etiqueta tarea | **Después de cada tarea atómica** (previo `/session-handoff`) |
-| 6. QA & Auditoría | `/qa-verifier` → `/code-auditor` *(sesión nueva paralela)* → `/sec-shield` | `4 Hydrogen` / `4 Argon` | Siempre sesión fresca para `/code-auditor` |
-| 7. Deploy & Prod | `/ship-release` → `/prod-triage` | `4 Hydrogen` / `4 Argon` | Tras confirmar smoke test post-deploy |
+| 1. Descubrimiento | `/idea-forge` → `/market-scout` | `Opus` (fijado) | Tras aprobar `market-research.md` |
+| 2. Producto & Tareas | `/prd-architect` → `/story-refiner` → `/task-decomposer` | `Opus` (fijado) | Tras generar `tasks/*.md` |
+| 3. UX & Assets | `/ux-system` → `/web-assets` | `Opus` / `Sonnet` (fijados) | Tras cerrar `DESIGN.md` y assets |
+| 4. Arquitectura | `/arch-blueprint` | `Opus` (fijado) | Tras la auditoría cruzada con 0 críticos |
+| 5. Implementación | `/db-modeler`, `/api-builder`, `/ui-builder`, `/systematic-debug` | Según etiqueta `[Opus]`/`[Sonnet]` de la tarea (`/model`) | **Después de cada tarea atómica** (previo `/session-handoff`) |
+| 6. QA & Auditoría | `/qa-verifier` → `/code-auditor` → `/sec-shield` | `Sonnet` / `Opus` | `/code-auditor` ya corre en subagente aislado |
+| 7. Deploy & Prod | `/ship-release` (solo manual) → `/prod-triage` | Sesión / `Opus` | Tras confirmar smoke test post-deploy |
 
-### Cómo actualizar tus proyectos cuando mejores la suite
-Edita tus reglas o skills **siempre en `C:\dev\ai-swe-suite`**, corre `.\scripts\audit-suite.ps1` y propaga a cualquier producto existente con:
+### Cómo propagar mejoras de la suite a tus proyectos
+Edita reglas y skills **siempre en `C:\dev\ai-swe-suite`**, corre `.\scripts\audit-suite.ps1` y propaga con:
 ```powershell
-.\scripts\init-project.ps1 -TargetPath "C:\dev\mi-producto" -Profile "mvp" -Force
+.\scripts\init-project.ps1 -TargetPath "C:\dev\mi-producto" -RefreshSuiteOnly
 ```
-*(No sobreescribe `docs/` ni tu código fuente; solo refresca `.agents/rules/`, `.agents/skills/`, `.agents/templates/docs/` y plantillas si pasas `-Force` — si quieres preservar tu `AGENTS.md` o `.agents/mcp_config.json` personalizados del proyecto, usa `-RefreshSuiteOnly`.)*
+*(`-RefreshSuiteOnly` solo reemplaza `.claude/rules/` y `.claude/skills/`. `-Force` además regenera `AGENTS.md`, `CLAUDE.md`, `.mcp.json` y plantillas de infra; `.claude/settings.local.json` nunca se sobrescribe. No toca `docs/` ni tu código.)*

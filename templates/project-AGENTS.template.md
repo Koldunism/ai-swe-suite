@@ -25,7 +25,7 @@ pnpm db:migrate           # Aplicar migraciones vía DIRECT_URL
 - UX y Design System: `docs/02-ux/user-flows.md`, `docs/02-ux/DESIGN.md`
 - Arquitectura y ADRs: `docs/03-architecture/system-design.md`, `docs/03-architecture/adrs/`
 - Historias y tareas: `docs/04-specs/stories/`, `docs/04-specs/tasks/`
-- Plantillas de documentos: `.agents/templates/docs/`
+- Plantillas de documentos: `assets/` de cada skill (`.claude/skills/<skill>/assets/*.template.md`)
 
 ## 4. Restricciones Específicas de Este Producto
 - [Añadir reglas de dominio críticas, ej. "Todos los montos monetarios se guardan en centavos (integer), nunca float"]

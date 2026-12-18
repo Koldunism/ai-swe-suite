@@ -1,12 +1,14 @@
 ---
 name: market-scout
-description: Usar cuando se necesita relevar competidores reales, precios, límites de planes gratuitos, quejas de usuarios y huecos de mercado con URLs verificadas para generar docs/01-discovery/market-research.md a partir de un idea-brief.md.
+description: "Usar cuando se necesita relevar competidores reales, precios, límites de planes gratuitos, quejas de usuarios y huecos de mercado con URLs verificadas para generar docs/01-discovery/market-research.md a partir de un idea-brief.md."
+argument-hint: "[ruta a idea-brief.md]"
+model: opus
 ---
 
 # Market Scout — Relevamiento Competitivo Verificable
 
-- **Modelo recomendado:** `Gemini 4 Argon`
-- **Dependencias:** `Fetch MCP` (global) o búsqueda web nativa de Antigravity (y opcionalmente `Firecrawl Free MCP`). Escritura exclusiva en `docs/01-discovery/market-research.md`.
+- **Modelo:** `Claude Opus` (fijado con `model: opus` en el frontmatter).
+- **Dependencias:** Herramientas nativas `WebSearch` + `WebFetch` de Claude Code (alternativa: `Fetch MCP` global; opcionalmente `Firecrawl Free MCP`). Escritura exclusiva en `docs/01-discovery/market-research.md`.
 
 ## Ley de Hierro
 **PROHIBIDO citar precios, límites de tiers o funcionalidades de competidores de memoria.** Cada dato competitivo debe provenir de una página consultada en la sesión actual con URL exacta y fecha. Lo que no pueda verificarse se etiqueta explícitamente `[NO VERIFICADO]`.
@@ -17,7 +19,7 @@ description: Usar cuando se necesita relevar competidores reales, precios, lími
 Lee `docs/01-discovery/idea-brief.md`. Si no existe, detente y sugiere correr `/idea-forge` primero (o solicita un resumen de 5 líneas de problema + ICP).
 
 ### Paso 2: Mapeo de 3 círculos de competencia
-Identifica mediante búsqueda y `Fetch MCP`:
+Identifica mediante `WebSearch` y `WebFetch` (o `Fetch MCP`):
 1. **Competidores directos (3 a 5):** Resuelven el mismo dolor para el mismo ICP.
 2. **Sustitutos / *Status Quo* (1 a 2):** Cómo lo parchean hoy (hojas de cálculo, Notion, agencias, proceso manual).
 3. **Referentes adyacentes (1 a 2):** Herramientas de nichos vecinos con buena UX o modelo de precios copiable.
@@ -37,7 +39,7 @@ Emitir un diagnóstico franco de mercado:
 - **Rojo:** *Moat* insuperable, regulación costosa o ausencia de disposición a pagar demostrada.
 
 ### Paso 5: Escritura del artefacto
-Guardar en `docs/01-discovery/market-research.md` usando `.agents/templates/docs/market-research.template.md`.
+Guardar en `docs/01-discovery/market-research.md` usando [`assets/market-research.template.md`](assets/market-research.template.md).
 
 ## Tabla Anti-Racionalización
 
@@ -49,7 +51,7 @@ Guardar en `docs/01-discovery/market-research.md` usando `.agents/templates/docs
 
 ## Stop Conditions
 - **Éxito:** `docs/01-discovery/market-research.md` escrito con mínimo 3 competidores + *status quo*, todas las cifras con fuente/fecha o `[NO VERIFICADO]`, y veredicto de viabilidad.
-- **Fallo transitorio:** Error de red o timeout en `Fetch MCP` → máximo 2 reintentos o búsqueda alternativa.
+- **Fallo transitorio:** Error de red o timeout en `WebFetch` / `Fetch MCP` → máximo 2 reintentos o búsqueda alternativa.
 - **Fallo terminal / Escalado:** Si los sitios críticos tienen paywall o antibot estricto, pedir al usuario pegar la tabla de precios o URLs específicas.
 
 ## Verification-Before-Completion Gate

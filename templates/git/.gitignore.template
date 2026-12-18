@@ -15,3 +15,6 @@ test-results
 *.bak.*
 .DS_Store
 Thumbs.db
+# Claude Code (personal, no versionar)
+.claude/settings.local.json
+CLAUDE.local.md

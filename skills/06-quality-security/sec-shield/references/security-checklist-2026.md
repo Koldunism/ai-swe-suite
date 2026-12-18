@@ -29,6 +29,6 @@
 - **SVGs subidos o vectorizados:** Sin `<script>`, `javascript:`, manejadores `onload`/`onerror` ni `<foreignObject>`.
 
 ## 5. Seguridad del Entorno Agéntico (`AgentShield`)
-- `.agents/mcp_config.json` con principio de mínimo privilegio: PostHog estrictamente `read-only`, Neon solo rama dev/staging.
-- Cero secretos en texto plano en `AGENTS.md`, `SKILL.md`, `HANDOFF.md` o `mcp_config.json`.
+- `.mcp.json` con principio de mínimo privilegio: PostHog estrictamente `read-only`, Neon solo rama dev/staging.
+- Cero secretos en texto plano en `CLAUDE.md`, `AGENTS.md`, `SKILL.md`, `HANDOFF.md`, `.mcp.json` o `.claude/settings*.json` (usar siempre `${VAR}`).
 - `.gitignore` incluye obligatoriamente: `.env`, `.env.*` (excepto `.env.example`), `*.pem`, `*.key`, `.auth/`.

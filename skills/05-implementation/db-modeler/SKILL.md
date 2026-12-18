@@ -1,13 +1,15 @@
 ---
 name: db-modeler
-description: Usar cuando se necesita modelar tablas PostgreSQL en Neon con Drizzle ORM, crear migraciones zero-downtime, configurar Better Auth y Resend/Mailpit, o modelar colecciones e índices ESR en MongoDB (solo si existe ADR) verificando todo contra Docker local antes de tocar Neon.
+description: "Usar cuando se necesita modelar tablas PostgreSQL en Neon con Drizzle ORM, crear migraciones zero-downtime, configurar Better Auth y Resend/Mailpit, o modelar colecciones e índices ESR en MongoDB (solo si existe ADR) verificando todo contra Docker local antes de tocar Neon."
+argument-hint: "[T-XX]"
+model: opus
 ---
 
 # DB Modeler — Neon PostgreSQL, Drizzle, Better Auth y MongoDB
 
-- **Modelo recomendado:** `Gemini 4 Argon`
+- **Modelo:** `Claude Opus` (fijado con `model: opus` en el frontmatter).
 - **Dependencias:** `Context7 MCP` (syntax vigente de `drizzle-orm`, `drizzle-kit`, `better-auth`), `Neon MCP` (solo entorno dev/branching), `Docker` local (`infra/docker-compose.dev.yml`) y CLI `pnpm`.
-- **Referencia bajo demanda:** Leer `references/neon-zero-downtime-and-mongo.md` antes de escribir migraciones en tablas con datos o modelar MongoDB.
+- **Referencia bajo demanda:** Leer [`references/neon-zero-downtime-and-mongo.md`](references/neon-zero-downtime-and-mongo.md) antes de escribir migraciones en tablas con datos o modelar MongoDB.
 
 ## Ley de Hierro
 **PROHIBIDO usar `drizzle-kit push` en producción, PROHIBIDO ejecutar migraciones DDL sin `DIRECT_URL` ni `lock_timeout`, y PROHIBIDO inventar criptografía o sesiones de autenticación a mano.** Toda evolución de esquema debe versionarse como migración SQL verificada en Docker local (o una rama de Neon).
@@ -28,7 +30,7 @@ Aplica sin excepciones:
 - Valores monetarios siempre en `integer` (centavos) o `numeric`, jamás `real`/`doublePrecision`.
 - Toda clave foránea (`references(...)`) lleva **índice explícito** en la columna hija y política clara de `onDelete` (`cascade`, `restrict` o `set null`).
 - Consultas de listado preparadas para paginación por cursor o `limit` estricto con índices compuestos adecuados.
-- Si es una tabla nueva o alteración sobre un producto ya en producción, leer `references/neon-zero-downtime-and-mongo.md` y aplicar **Expand-and-Contract**, `SET LOCAL lock_timeout = '2s'`, `NOT VALID` para `NOT NULL` y `CREATE INDEX CONCURRENTLY`.
+- Si es una tabla nueva o alteración sobre un producto ya en producción, leer [`references/neon-zero-downtime-and-mongo.md`](references/neon-zero-downtime-and-mongo.md) y aplicar **Expand-and-Contract**, `SET LOCAL lock_timeout = '2s'`, `NOT VALID` para `NOT NULL` y `CREATE INDEX CONCURRENTLY`.
 
 ### Paso 3: Integración de Better Auth + Resend / Mailpit (si la tarea incluye Auth)
 1. Configura Better Auth con el adaptador oficial de Drizzle apuntando a tu instancia `db`.
@@ -41,7 +43,7 @@ Aplica sin excepciones:
 
 ### Paso 4: Modelado MongoDB (SOLO si existe ADR aprobado)
 Si el proyecto incluye MongoDB por ADR:
-1. Lee la sección MongoDB de `references/neon-zero-downtime-and-mongo.md`.
+1. Lee la sección MongoDB de [`references/neon-zero-downtime-and-mongo.md`](references/neon-zero-downtime-and-mongo.md).
 2. Documenta los 3 patrones de consulta principales, valida con esquema Zod en la frontera, prohíbe arrays sin cota (*unbounded arrays*), crea índices compuestos en orden **ESR** (*Equality → Sort → Range*) y fija `maxTimeMS`.
 
 ### Paso 5: Generación, Migración y Verificación en Local

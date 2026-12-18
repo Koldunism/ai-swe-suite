@@ -1,7 +1,10 @@
 ---
-trigger: glob
-globs: "**/*.spec.ts, **/*.test.ts, **/e2e/**/*.ts, playwright.config.ts, vitest.config.ts"
-description: Estándares de pirámide de testing, TDD estricto con Vitest y Playwright anti-flakiness
+paths:
+  - "**/*.spec.ts"
+  - "**/*.test.ts"
+  - "**/e2e/**/*.ts"
+  - "playwright.config.ts"
+  - "vitest.config.ts"
 ---
 
 # Reglas de Testing, TDD y Playwright

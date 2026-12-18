@@ -1,12 +1,13 @@
 ---
 name: ux-system
-description: Usar cuando se necesita diseñar flujos de usuario (estados vacío, carga, error y éxito), trabajar con pantallas o tokens desde Penpot MCP, auditar accesibilidad WCAG 2.2 AA y crear o actualizar docs/02-ux/user-flows.md y docs/02-ux/DESIGN.md.
+description: "Usar cuando se necesita diseñar flujos de usuario (estados vacío, carga, error y éxito), trabajar con pantallas o tokens desde Penpot MCP, auditar accesibilidad WCAG 2.2 AA y crear o actualizar docs/02-ux/user-flows.md y docs/02-ux/DESIGN.md."
+model: opus
 ---
 
 # UX System — Flujos, Penpot MCP y Design System Accesible
 
-- **Modelo recomendado:** `Gemini 4 Argon`
-- **Dependencias:** `Penpot MCP` (opcional/activado en `.agents/mcp_config.json` del proyecto cuando exista diseño en Penpot). Escritura en `docs/02-ux/user-flows.md` y `docs/02-ux/DESIGN.md`.
+- **Modelo:** `Claude Opus` (fijado con `model: opus` en el frontmatter).
+- **Dependencias:** `Penpot MCP` (opcional: declarado en `.mcp.json` y desactivado por defecto; para usarlo, muévelo de `disabledMcpjsonServers` a `enabledMcpjsonServers` en `.claude/settings.local.json` y reinicia Claude Code). Escritura en `docs/02-ux/user-flows.md` y `docs/02-ux/DESIGN.md`.
 
 ## Ley de Hierro
 **Ninguna decisión visual queda en capturas sueltas ni en valores hardcodeados, y ningún diseño pasa sin cumplir WCAG 2.2 AA.** Todo color, tipografía, espaciado y estado de interacción debe quedar formalizado como tokens semánticos en `docs/02-ux/DESIGN.md` antes de construir UI.
@@ -27,7 +28,7 @@ Documenta con diagramas Mermaid cada flujo principal del MVP cubriendo obligator
 - **Puntos de abandono y micro-copy crítico:** Validaciones inline, confirmaciones de acciones destructivas y feedback tras mutaciones (toast/banner accesible).
 
 ### Paso 3: Construcción y Auditoría del Design System (`docs/02-ux/DESIGN.md`)
-Define (o extrae desde Penpot) el contrato visual estructurado para Tailwind CSS siguiendo `.agents/templates/docs/DESIGN.template.md`:
+Define (o extrae desde Penpot) el contrato visual estructurado para Tailwind CSS siguiendo [`assets/DESIGN.template.md`](assets/DESIGN.template.md):
 1. **Tokens semánticos de color (Light y Dark mode si aplica):** `bg-canvas`, `bg-surface`, `text-primary`, `text-muted`, `border-default`, `accent-primary`, `status-success/warning/danger` (con valores hex exactos y su mapeo a variables CSS).
 2. **Tipografía:** Máximo 2 familias (ej. sans de interfaz + mono para datos/código), escala modular con tamaños, pesos e interlineados (`line-height`) exactos.
 3. **Espaciado, Grid y Radios:** Escala estricta base **4px** (`4, 8, 12, 16, 24, 32, 48, 64`), ancho máximo de contenedor y breakpoints responsive (`375px` mobile, `768px` tablet, `1280px+` desktop).

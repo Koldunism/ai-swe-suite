@@ -1,11 +1,13 @@
 ---
 name: story-refiner
-description: Usar cuando se necesita bajar una épica del PRD a Historias de Usuario verificables (docs/04-specs/stories/<epica>.md) con criterios Given-When-Then, reglas de negocio explícitas, permisos anti-IDOR y matriz completa de casos borde.
+description: "Usar cuando se necesita bajar una épica del PRD a Historias de Usuario verificables (docs/04-specs/stories/[slug-epica].md) con criterios Given-When-Then, reglas de negocio explícitas, permisos anti-IDOR y matriz completa de casos borde."
+argument-hint: "[épica del PRD]"
+model: opus
 ---
 
 # Story Refiner — Historias Verificables y Casos Borde
 
-- **Modelo recomendado:** `Gemini 4 Argon`
+- **Modelo:** `Claude Opus` (fijado con `model: opus` en el frontmatter).
 - **Dependencias:** Lectura de `docs/01-discovery/PRD.md` (y `docs/02-ux/user-flows.md` si ya existe). Escritura exclusiva en `docs/04-specs/stories/<epica>.md`.
 
 ## Ley de Hierro
@@ -34,7 +36,7 @@ Por cada historia (`US-01`, `US-02`, ...), incluir obligatoriamente:
 Si encuentras decisiones de negocio no cubiertas por el PRD (ej. política de reembolso, expiración de invitación, límite por plan), **no las inventes en silencio**: agrupa las dudas al final con una propuesta recomendada para que el usuario confirme antes de cerrar el archivo.
 
 ### Paso 4: Escritura del artefacto
-Guardar en `docs/04-specs/stories/<slug-epica>.md` siguiendo `.agents/templates/docs/story.template.md`.
+Guardar en `docs/04-specs/stories/<slug-epica>.md` siguiendo [`assets/story.template.md`](assets/story.template.md).
 
 ## Tabla Anti-Racionalización
 

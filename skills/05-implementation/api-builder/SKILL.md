@@ -1,11 +1,12 @@
 ---
 name: api-builder
-description: Usar cuando se implementa una tarea atómica de backend (casos de uso, repositorios Drizzle/Mongo, controladores NestJS o Route Handlers/Server Actions en Next.js) siguiendo TDD estricto, Arquitectura Limpia, validación Zod, defensa anti-IDOR y ahorro de tokens.
+description: "Usar cuando se implementa una tarea atómica de backend (casos de uso, repositorios Drizzle/Mongo, controladores NestJS o Route Handlers/Server Actions en Next.js) siguiendo TDD estricto, Arquitectura Limpia, validación Zod, defensa anti-IDOR y ahorro de tokens."
+argument-hint: "[T-XX]"
 ---
 
 # API Builder — Backend TDD, Clean Architecture y Defensa en Profundidad
 
-- **Modelo recomendado:** `Gemini 4 Argon` (dominio complejo, Auth, pagos, transacciones) o `Gemini 4 Hydrogen` (CRUD acotado y adaptadores simples según etiqueta de la tarea).
+- **Modelo recomendado:** `Claude Opus` (dominio complejo, Auth, pagos, transacciones) o `Claude Sonnet` (CRUD acotado y adaptadores simples). Hereda el modelo de la sesión: ajústalo con `/model` según la etiqueta `[Opus]`/`[Sonnet]` de la tarea.
 - **Dependencias:** `codebase-memory-mcp`, `Context7 MCP`, `context-mode` (para salidas extensas de Vitest/tsc), `pnpm`.
 
 ## Ley de Hierro

@@ -1,7 +1,6 @@
 ---
-trigger: glob
-globs: "apps/api/**/*.ts"
-description: Estándares de ingeniería para servicios backend en NestJS y Node.js
+paths:
+  - "apps/api/**/*.ts"
 ---
 
 # Reglas de Backend NestJS (Perfil Monorepo)

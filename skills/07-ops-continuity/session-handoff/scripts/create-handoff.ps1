@@ -48,6 +48,9 @@ $ModifiedFiles = "- (Arbol limpio o sin repositorio Git)"
 $GitCmd = Get-Command git -ErrorAction SilentlyContinue
 if ($GitCmd) {
     Push-Location $Root
+    # PS 5.1: con ErrorActionPreference=Stop, el stderr de git (p. ej. "not a git repository") lanza NativeCommandError aunque se redirija.
+    $PrevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
     try {
         $Inside = (& git rev-parse --is-inside-work-tree 2>$null)
         if ($LASTEXITCODE -eq 0 -and $Inside -eq "true") {
@@ -68,6 +71,7 @@ if ($GitCmd) {
             }
         }
     } finally {
+        $ErrorActionPreference = $PrevEap
         Pop-Location
     }
 }
@@ -98,7 +102,7 @@ $Content = @"
 - [COMPLETAR: Migraciones pendientes, env vars faltantes o indicar "Sin bloqueos activos"]
 
 ## 6. Siguientes Pasos Exactos (1 a 3 Acciones)
-1. **[COMPLETAR]** — Skill: ``/[skill]`` · Modelo: ``[Argon/Hydrogen]`` · Archivo: ``ruta/archivo``
+1. **[COMPLETAR]** — Skill: ``/[skill]`` · Modelo: ``[Opus/Sonnet]`` · Archivo: ``ruta/archivo``
 
 ## 7. Snapshot Automático de Git
 ### Últimos Commits

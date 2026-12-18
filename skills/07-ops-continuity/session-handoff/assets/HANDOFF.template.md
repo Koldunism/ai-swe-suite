@@ -23,4 +23,4 @@
 - [Sin bloqueos activos / detalle de bloqueo]
 
 ## 6. Siguientes Pasos Exactos (1 a 3 Acciones)
-1. **[Acción concreta]** — Skill: `/api-builder` · Modelo: `[Argon]` · Archivo: `src/modules/...`
+1. **[Acción concreta]** — Skill: `/api-builder` · Modelo: `[Opus]` · Archivo: `src/modules/...`

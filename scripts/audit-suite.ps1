@@ -1,4 +1,15 @@
 #Requires -Version 5.1
+<#
+.SYNOPSIS
+  Audita la suite (o un proyecto inicializado) contra el formato de Claude Code.
+
+.DESCRIPTION
+  [1/4] Presupuesto de contexto: memoria siempre cargada (CLAUDE.md, AGENTS.md, reglas sin 'paths:') vs reglas bajo demanda.
+  [2/4] Reglas: frontmatter solo con 'paths:' (formato .claude/rules), sin claves heredadas de Antigravity.
+  [3/4] Skills: frontmatter valido para Claude Code (name, description, campos conocidos), enlaces locales existentes,
+        tamano < 500 lineas y cero referencias heredadas (.agents/, Antigravity, Gemini).
+  [4/4] AgentShield (seguridad de la configuracion agentica).
+#>
 [CmdletBinding()]
 param(
     [string]$TargetPath = "",
@@ -14,74 +25,168 @@ $Root = if ([string]::IsNullOrWhiteSpace($TargetPath)) {
     [System.IO.Path]::GetFullPath($TargetPath)
 }
 
-Write-Host "==> Auditando configuracion de agentes en: $Root" -ForegroundColor Cyan
-
-# 1. Estimacion conservadora de tokens en reglas activas (~4 chars = 1 token)
-$RulePaths = @()
-foreach ($Candidate in @("global\AGENTS.md", "AGENTS.md")) {
-    $P = Join-Path $Root $Candidate
-    if (Test-Path $P) { $RulePaths += Get-Item $P }
-}
-foreach ($RulesDir in @("rules", ".agents\rules")) {
-    $D = Join-Path $Root $RulesDir
-    if (Test-Path $D) { $RulePaths += Get-ChildItem -Path $D -Filter "*.md" }
-}
-
-$TotalChars = 0
-Write-Host "`n[1/3] Presupuesto de contexto en reglas:" -ForegroundColor Cyan
-foreach ($File in $RulePaths) {
-    $Text = Get-Content -Path $File.FullName -Raw -Encoding UTF8
-    $Chars = $Text.Length
-    $EstTokens = [math]::Ceiling($Chars / 4)
-    $TotalChars += $Chars
-    Write-Host ("    {0,-35} ~{1,5} tokens" -f $File.Name, $EstTokens)
-}
-
-$TotalEstTokens = [math]::Ceiling($TotalChars / 4)
-Write-Host "    ----------------------------------------------"
-if ($TotalEstTokens -gt 12000) {
-    Write-Warning "Total estimado ~$TotalEstTokens tokens (cerca del limite de 20,000 tokens de Antigravity). Conviene podar reglas."
-} else {
-    Write-Host "    Total estimado: ~$TotalEstTokens / 20,000 tokens [SALUDABLE]" -ForegroundColor Green
-}
-
-# 2. Validacion de frontmatter YAML en SKILL.md
-Write-Host "`n[2/3] Validando frontmatter de SKILL.md:" -ForegroundColor Cyan
-$SkillDirs = @("skills", ".agents\skills") | ForEach-Object { Join-Path $Root $_ } | Where-Object { Test-Path $_ }
-$SkillFiles = @()
-foreach ($SD in $SkillDirs) {
-    $SkillFiles += Get-ChildItem -Path $SD -Filter "SKILL.md" -Recurse
-}
+Write-Host "==> Auditando configuracion de Claude Code en: $Root" -ForegroundColor Cyan
 
 $ErrorsFound = 0
+$WarningsFound = 0
+function Write-Err([string]$Msg) { Write-Host "    [ERROR] $Msg" -ForegroundColor Red; $script:ErrorsFound++ }
+function Write-Warn([string]$Msg) { Write-Host "    [WARN]  $Msg" -ForegroundColor Yellow; $script:WarningsFound++ }
+
+function Get-Frontmatter([string]$Text) {
+    if ($Text -match "(?s)^---\r?\n(.*?)\r?\n---\r?\n") { return $Matches[1] }
+    return $null
+}
+
+$LegacyPattern = '\.agents[\\/]|Antigravity|Gemini 4|\.gemini[\\/]|mcp_config\.json'
+
+# ---------------------------------------------------------------------------
+# [1/4] Presupuesto de contexto
+# ---------------------------------------------------------------------------
+Write-Host "`n[1/4] Presupuesto de contexto (~4 chars = 1 token):" -ForegroundColor Cyan
+$AlwaysOn = @()
+$OnDemand = @()
+foreach ($Candidate in @("global\CLAUDE.md", "CLAUDE.md", ".claude\CLAUDE.md", "AGENTS.md")) {
+    $P = Join-Path $Root $Candidate
+    if (Test-Path $P) { $AlwaysOn += Get-Item $P }
+}
+$RuleFiles = @()
+foreach ($RulesDir in @("rules", ".claude\rules")) {
+    $D = Join-Path $Root $RulesDir
+    if (Test-Path $D) { $RuleFiles += @(Get-ChildItem -Path $D -Filter "*.md" -Recurse) }
+}
+foreach ($R in $RuleFiles) {
+    $Fm = Get-Frontmatter (Get-Content -Path $R.FullName -Raw -Encoding UTF8)
+    if ($Fm -and $Fm -match "(?m)^paths:") { $OnDemand += $R } else { $AlwaysOn += $R }
+}
+
+$AlwaysTokens = 0
+foreach ($F in $AlwaysOn) {
+    $T = [math]::Ceiling((Get-Content -Path $F.FullName -Raw -Encoding UTF8).Length / 4)
+    $AlwaysTokens += $T
+    Write-Host ("    [siempre]   {0,-32} ~{1,5} tokens" -f $F.Name, $T)
+}
+foreach ($F in $OnDemand) {
+    $T = [math]::Ceiling((Get-Content -Path $F.FullName -Raw -Encoding UTF8).Length / 4)
+    Write-Host ("    [por paths] {0,-32} ~{1,5} tokens" -f $F.Name, $T) -ForegroundColor DarkGray
+}
+Write-Host "    ----------------------------------------------"
+if ($AlwaysTokens -gt 6000) {
+    Write-Warn "Memoria siempre cargada ~$AlwaysTokens tokens: conviene podar CLAUDE.md/AGENTS.md o mover reglas a 'paths:'."
+} else {
+    Write-Host "    Memoria siempre cargada: ~$AlwaysTokens tokens [SALUDABLE]" -ForegroundColor Green
+}
+
+# ---------------------------------------------------------------------------
+# [2/4] Reglas
+# ---------------------------------------------------------------------------
+Write-Host "`n[2/4] Validando reglas (.claude/rules):" -ForegroundColor Cyan
+foreach ($R in $RuleFiles) {
+    $Raw = Get-Content -Path $R.FullName -Raw -Encoding UTF8
+    $Fm = Get-Frontmatter $Raw
+    $Ok = $true
+    if ($Fm) {
+        $Keys = @([regex]::Matches($Fm, "(?m)^([A-Za-z_-]+):") | ForEach-Object { $_.Groups[1].Value })
+        foreach ($K in $Keys) {
+            if ($K -ne "paths") { Write-Err "$($R.Name): clave '$K' no soportada en reglas de Claude Code (solo 'paths')"; $Ok = $false }
+        }
+        if ($Fm -match "(?m)^paths:\s*$" -and $Fm -notmatch "(?m)^\s+-\s+\S") {
+            Write-Err "$($R.Name): 'paths:' sin elementos de lista"; $Ok = $false
+        }
+    }
+    if ($Raw -match $LegacyPattern) { Write-Err "$($R.Name): contiene referencias heredadas de Antigravity/Gemini"; $Ok = $false }
+    if ($Ok) {
+        $Mode = if ($Fm) { "por paths" } else { "siempre activa" }
+        Write-Host "    [OK]    $($R.Name) ($Mode)" -ForegroundColor Green
+    }
+}
+if ($RuleFiles.Count -eq 0) { Write-Host "    [info] Sin reglas todavia." -ForegroundColor Yellow }
+
+# ---------------------------------------------------------------------------
+# [3/4] Skills
+# ---------------------------------------------------------------------------
+Write-Host "`n[3/4] Validando SKILL.md (formato Claude Code):" -ForegroundColor Cyan
+$KnownKeys = @("name", "description", "when_to_use", "argument-hint", "arguments", "disable-model-invocation",
+    "user-invocable", "allowed-tools", "disallowed-tools", "model", "effort", "context", "agent", "background",
+    "hooks", "paths", "shell", "metadata", "license", "compatibility")
+
+$SkillDirs = @("skills", ".claude\skills") | ForEach-Object { Join-Path $Root $_ } | Where-Object { Test-Path $_ }
+$SkillFiles = @()
+foreach ($SD in $SkillDirs) { $SkillFiles += @(Get-ChildItem -Path $SD -Filter "SKILL.md" -Recurse) }
+
+$SeenNames = @{}
 foreach ($SF in $SkillFiles) {
+    $Dir = $SF.Directory.Name
     $Raw = Get-Content -Path $SF.FullName -Raw -Encoding UTF8
-    if ($Raw -notmatch "(?s)^---\r?\n(.*?)\r?\n---") {
-        Write-Host "    [ERROR] Sin frontmatter YAML: $($SF.FullName)" -ForegroundColor Red
-        $ErrorsFound++
-        continue
+    $Fm = Get-Frontmatter $Raw
+    if (-not $Fm) { Write-Err "$Dir`: sin frontmatter YAML"; continue }
+    $Before = $ErrorsFound
+
+    $Keys = @([regex]::Matches($Fm, "(?m)^([A-Za-z_-]+):") | ForEach-Object { $_.Groups[1].Value })
+    foreach ($K in $Keys) {
+        if ($KnownKeys -notcontains $K) { Write-Warn "$Dir`: clave de frontmatter desconocida '$K' (Claude Code la ignora)" }
     }
-    $Frontmatter = $Matches[1]
-    if ($Frontmatter -notmatch "(?m)^description:\s*(.+)$") {
-        Write-Host "    [ERROR] Falta 'description' en: $($SF.FullName)" -ForegroundColor Red
-        $ErrorsFound++
-        continue
-    }
-    $DescLen = $Matches[1].Trim().Length
-    if ($DescLen -gt 1024) {
-        Write-Host "    [ERROR] 'description' excede 1024 chars ($DescLen): $($SF.FullName)" -ForegroundColor Red
-        $ErrorsFound++
+
+    # name
+    if ($Fm -notmatch "(?m)^name:\s*(.+?)\s*$") {
+        Write-Err "$Dir`: falta 'name'"
     } else {
-        Write-Host "    [OK]    $($SF.Directory.Name) ($DescLen chars)" -ForegroundColor Green
+        $Name = $Matches[1].Trim('"', "'")
+        if ($Name -ne $Dir) { Write-Err "$Dir`: 'name' ($Name) no coincide con el nombre de la carpeta" }
+        if ($Name -notmatch '^[a-z0-9]+(-[a-z0-9]+)*$' -or $Name.Length -gt 64) {
+            Write-Err "$Dir`: 'name' debe ser kebab-case en minusculas y <= 64 caracteres"
+        }
+        if ($SeenNames.ContainsKey($Name) -and $SeenNames[$Name] -ne $SF.FullName) {
+            Write-Err "$Dir`: nombre de skill duplicado (tambien en $($SeenNames[$Name]))"
+        }
+        $SeenNames[$Name] = $SF.FullName
+    }
+
+    # description
+    $DescLen = 0
+    if ($Fm -notmatch "(?m)^description:\s*(.+?)\s*$") {
+        Write-Err "$Dir`: falta 'description'"
+    } else {
+        $DescRaw = $Matches[1]
+        if ($DescRaw.StartsWith('"')) {
+            if (-not $DescRaw.EndsWith('"')) { Write-Err "$Dir`: 'description' entre comillas sin cerrar" }
+            $Desc = $DescRaw.Substring(1, [math]::Max(0, $DescRaw.Length - 2)).Replace('\"', '"')
+        } else {
+            $Desc = $DescRaw
+            if ($Desc -match ':\s') { Write-Err "$Dir`: 'description' sin comillas contiene ': ' (YAML invalido); usa comillas dobles" }
+        }
+        $DescLen = $Desc.Length
+        if ($DescLen -gt 1024) { Write-Err "$Dir`: 'description' excede 1024 caracteres ($DescLen)" }
+        if ($Desc -match '[<>]') { Write-Err "$Dir`: 'description' no puede contener '<' ni '>'" }
+    }
+
+    # context: fork exige agent coherente
+    if ($Fm -match "(?m)^background:" -and $Fm -notmatch "(?m)^context:\s*fork") {
+        Write-Err "$Dir`: 'background' solo es valido con 'context: fork'"
+    }
+
+    # Cuerpo: tamano, enlaces locales y referencias heredadas
+    $Lines = @($Raw -split "\r?\n").Count
+    if ($Lines -gt 500) { Write-Warn "$Dir`: SKILL.md tiene $Lines lineas (recomendado < 500; mueve detalle a references/)" }
+    foreach ($M in [regex]::Matches($Raw, '\]\(((?:references|assets|scripts)/[^)\s]+)\)')) {
+        $LinkPath = Join-Path $SF.Directory.FullName ($M.Groups[1].Value -replace '/', '\')
+        if (-not (Test-Path $LinkPath)) { Write-Err "$Dir`: enlace roto -> $($M.Groups[1].Value)" }
+    }
+    if ($Raw -match $LegacyPattern) { Write-Err "$Dir`: contiene referencias heredadas (.agents/, Antigravity, Gemini, mcp_config.json)" }
+    foreach ($Extra in @(Get-ChildItem -Path $SF.Directory.FullName -Recurse -File | Where-Object { $_.Name -ne "SKILL.md" })) {
+        $ExtraRaw = Get-Content -Path $Extra.FullName -Raw -Encoding UTF8
+        if ($ExtraRaw -and $ExtraRaw -match $LegacyPattern) { Write-Err "$Dir`: referencia heredada en $($Extra.Name)" }
+    }
+
+    if ($ErrorsFound -eq $Before) {
+        Write-Host ("    [OK]    {0,-18} (description {1} chars, {2} lineas)" -f $Dir, $DescLen, $Lines) -ForegroundColor Green
     }
 }
+if ($SkillFiles.Count -eq 0) { Write-Host "    [info] Sin archivos SKILL.md todavia." -ForegroundColor Yellow }
 
-if ($SkillFiles.Count -eq 0) {
-    Write-Host "    [info] Sin archivos SKILL.md todavia." -ForegroundColor Yellow
-}
-
-# 3. Auditoria de seguridad con AgentShield
-Write-Host "`n[3/3] Ejecutando AgentShield:" -ForegroundColor Cyan
+# ---------------------------------------------------------------------------
+# [4/4] AgentShield
+# ---------------------------------------------------------------------------
+Write-Host "`n[4/4] Ejecutando AgentShield:" -ForegroundColor Cyan
 if ($SkipAgentShield) {
     Write-Host "    [omitido] Bandera -SkipAgentShield activa." -ForegroundColor Yellow
 } else {
@@ -93,7 +198,8 @@ if ($SkipAgentShield) {
     }
 }
 
+Write-Host "`nResumen: $ErrorsFound errores, $WarningsFound advertencias." -ForegroundColor Cyan
 if ($ErrorsFound -gt 0) {
-    throw "Auditoria finalizada con $ErrorsFound errores de formato en skills."
+    throw "Auditoria finalizada con $ErrorsFound errores."
 }
-Write-Host "`nAuditoria completada." -ForegroundColor Cyan
+Write-Host "Auditoria completada." -ForegroundColor Cyan
