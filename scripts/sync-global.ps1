@@ -49,6 +49,16 @@ function Invoke-Cmd {
     return $LASTEXITCODE
 }
 
+# Cita un argumento para cmd.exe: rechaza metacaracteres de cmd y entrecomilla si hay espacios
+function ConvertTo-CmdArg {
+    param([Parameter(Mandatory)][string]$Value)
+    if ($Value -match '[&|<>^%"]') { throw "Argumento MCP con metacaracteres de cmd no soportado: $Value" }
+    if ($Value -match '\s') { return '"' + $Value + '"' }
+    return $Value
+}
+
+$McpFailures = 0
+
 # 1. Constitucion global
 Copy-WithBackup -Source (Join-Path $SuiteRoot "global\CLAUDE.md") `
                 -Destination (Join-Path $ClaudeDir "CLAUDE.md")
@@ -56,6 +66,7 @@ Copy-WithBackup -Source (Join-Path $SuiteRoot "global\CLAUDE.md") `
 $ClaudeCmd = Get-Command claude -ErrorAction SilentlyContinue
 
 # 2. MCP globales (ambito usuario, guardados por Claude Code en %USERPROFILE%\.claude.json)
+#    Un servidor ya registrado se respeta (puede tener ajustes manuales, p. ej. una API key); -Force lo reemplaza.
 if ($SkipMcp) {
     Write-Host "`n[omitido] Registro de MCP globales (-SkipMcp)." -ForegroundColor Yellow
 } elseif (-not $ClaudeCmd) {
@@ -67,15 +78,34 @@ if ($SkipMcp) {
     foreach ($Prop in $Config.mcpServers.PSObject.Properties) {
         $Name = $Prop.Name
         $Server = $Prop.Value
-        $ArgList = @($Server.args) | Where-Object { $_ -ne $null }
-        $ServerCmd = (@($Server.command) + $ArgList) -join " "
-        # Re-registro idempotente: quitar la entrada previa (si no existe, se ignora el error)
-        [void](Invoke-Cmd "claude mcp remove $Name --scope user >nul 2>nul")
-        $Code = Invoke-Cmd "claude mcp add --scope user $Name -- $ServerCmd"
+        $Parts = @($Server.command) + @(@($Server.args) | Where-Object { $_ -ne $null })
+        $ServerCmd = ($Parts | ForEach-Object { ConvertTo-CmdArg ([string]$_) }) -join " "
+        $EnvFlags = ""
+        if ($Server.PSObject.Properties.Name -contains "env" -and $Server.env) {
+            foreach ($E in $Server.env.PSObject.Properties) {
+                $EnvFlags += " -e " + (ConvertTo-CmdArg ("{0}={1}" -f $E.Name, $E.Value))
+            }
+        }
+
+        $Exists = (Invoke-Cmd "claude mcp get $Name >nul 2>nul") -eq 0
+        if ($Exists -and -not $Force) {
+            Write-Host "    [skip]  $Name ya registrado (usa -Force para reemplazarlo)" -ForegroundColor DarkGray
+            continue
+        }
+        if ($Exists) {
+            $RemoveCode = Invoke-Cmd "claude mcp remove $Name --scope user >nul 2>nul"
+            if ($RemoveCode -ne 0) {
+                Write-Host "    [error] $Name no se pudo eliminar para reemplazarlo (exit $RemoveCode)" -ForegroundColor Red
+                $McpFailures++
+                continue
+            }
+        }
+        $Code = Invoke-Cmd "claude mcp add --scope user$EnvFlags $Name -- $ServerCmd"
         if ($Code -eq 0) {
             Write-Host "    [ok]    $Name -> $ServerCmd" -ForegroundColor Green
         } else {
             Write-Host "    [error] $Name (exit $Code)" -ForegroundColor Red
+            $McpFailures++
         }
     }
 }
@@ -127,6 +157,11 @@ if ($NodeCmd) {
     if (-not $SkipContextMode -and ($Major -lt 24 -or ($Major -eq 24 -and $Minor -lt 15))) {
         Write-Warning "context-mode requiere Node >= 24.15.0 (detectado $NodeVersion)."
     }
+}
+
+if ($McpFailures -gt 0) {
+    Write-Host "`n$McpFailures servidor(es) MCP no se registraron: revisa los errores arriba." -ForegroundColor Red
+    exit 1
 }
 
 Write-Host "`nSincronizacion global finalizada. Verifica con: claude mcp list  y  /plugin dentro de Claude Code." -ForegroundColor Cyan

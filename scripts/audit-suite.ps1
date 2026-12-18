@@ -147,7 +147,20 @@ foreach ($SF in $SkillFiles) {
         Write-Err "$Dir`: falta 'description'"
     } else {
         $DescRaw = $Matches[1]
-        if ($DescRaw.StartsWith('"')) {
+        if ($DescRaw -match '^[>|][-+]?$') {
+            # Escalar de bloque YAML (description: >- / |): se unen las lineas indentadas siguientes
+            $BlockLines = @()
+            $InBlock = $false
+            foreach ($L in ($Fm -split "\r?\n")) {
+                if ($InBlock) {
+                    if ($L -match '^\s+\S') { $BlockLines += $L.Trim() } elseif ($L.Trim()) { break }
+                } elseif ($L -match '^description:') { $InBlock = $true }
+            }
+            $Desc = $BlockLines -join " "
+        } elseif ($DescRaw.StartsWith("'")) {
+            if (-not $DescRaw.EndsWith("'")) { Write-Err "$Dir`: 'description' entre comillas simples sin cerrar" }
+            $Desc = $DescRaw.Substring(1, [math]::Max(0, $DescRaw.Length - 2)).Replace("''", "'")
+        } elseif ($DescRaw.StartsWith('"')) {
             if (-not $DescRaw.EndsWith('"')) { Write-Err "$Dir`: 'description' entre comillas sin cerrar" }
             $Desc = $DescRaw.Substring(1, [math]::Max(0, $DescRaw.Length - 2)).Replace('\"', '"')
         } else {

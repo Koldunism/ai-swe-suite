@@ -102,6 +102,18 @@ if ($RefreshSuiteOnly) {
     exit 0
 }
 
+$Timestamp = Get-Date -Format "yyyyMMdd-HHmmss"
+
+# Antes de sobrescribir un archivo existente (solo ocurre con -Force) se guarda <archivo>.bak.<timestamp>
+function Backup-IfExists {
+    param([string]$Path)
+    if (Test-Path $Path) {
+        $Bak = "$Path.bak.$Timestamp"
+        Copy-Item -Path $Path -Destination $Bak -Force
+        Write-Host "    [backup] $Bak" -ForegroundColor DarkGray
+    }
+}
+
 function Copy-Template {
     param([string]$RelSrc, [string]$RelDst, [switch]$NeverOverwrite)
     $FullSrc = Join-Path $SuiteRoot $RelSrc
@@ -110,6 +122,7 @@ function Copy-Template {
     $Exists = Test-Path $FullDst
     if ($Exists -and ($NeverOverwrite -or -not $Force)) { return }
     New-Item -ItemType Directory -Path (Split-Path -Parent $FullDst) -Force | Out-Null
+    Backup-IfExists $FullDst
     Copy-Item -Path $FullSrc -Destination $FullDst -Force
     Write-Host "    [tpl]   $RelDst" -ForegroundColor Green
 }
@@ -122,6 +135,7 @@ function Write-FromTemplate {
     if ((Test-Path $FullDst) -and -not $Force) { return }
     $Content = Get-Content -Path $FullSrc -Raw -Encoding UTF8
     foreach ($Key in $Tokens.Keys) { $Content = $Content.Replace($Key, $Tokens[$Key]) }
+    Backup-IfExists $FullDst
     [System.IO.File]::WriteAllText($FullDst, $Content, $Utf8NoBom)
     Write-Host "    [ok]    $RelDst" -ForegroundColor Green
 }

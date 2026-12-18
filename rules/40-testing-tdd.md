@@ -2,6 +2,8 @@
 paths:
   - "**/*.spec.ts"
   - "**/*.test.ts"
+  - "**/*.spec.tsx"
+  - "**/*.test.tsx"
   - "**/e2e/**/*.ts"
   - "playwright.config.ts"
   - "vitest.config.ts"

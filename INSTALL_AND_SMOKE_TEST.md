@@ -69,7 +69,7 @@ Desde `C:\dev\ai-swe-suite`:
 
 Qué hace:
 - Copia `global\CLAUDE.md` → `%USERPROFILE%\.claude\CLAUDE.md` (backup `.bak.<fecha>` si ya existía).
-- Registra en **ámbito usuario** los MCP de `global\mcp.user.json` (`context7`, `codebase-memory-mcp`) con `claude mcp add --scope user` (idempotente).
+- Registra en **ámbito usuario** los MCP de `global\mcp.user.json` (`context7`, `codebase-memory-mcp`) con `claude mcp add --scope user`. Los ya registrados se respetan (pueden tener ajustes manuales); `-Force` los reemplaza. Termina con exit code 1 si alguno falla.
 - Instala el plugin `context-mode` (omitible con `-SkipContextMode`).
 - Audita binarios en `PATH` y versión de Node.
 
@@ -118,10 +118,10 @@ Comprueba que `C:\dev\smoke-test-app` contiene:
 - `AGENTS.md` (constitución del proyecto) y `CLAUDE.md` (importa `@AGENTS.md` + notas de Claude Code)
 - `.claude\rules\` (5 reglas en Perfil MVP; 6 en Monorepo; +1 con `-IncludeMongo`)
 - `.claude\skills\` (18 carpetas con `SKILL.md`, cada una con sus `assets/`, `references/` y `scripts/`)
-- `.mcp.json`, `.claude\settings.json` (permisos versionados: bloquea lectura de `.env*` y `git push --force`/`drizzle-kit push`; pide confirmación en push, merge, deploy y migraciones) y `.claude\settings.local.json`
+- `.mcp.json`, `.claude\settings.json` (permisos versionados para Bash y PowerShell: deniega la herramienta `Read` sobre `.env*`/claves y los comandos `git push --force`, `drizzle-kit push`, `ssh`; pide confirmación en push, merge, deploy, migraciones y `Remove-Item`. Es una barrera de permisos, no un sandbox: un comando de shell arbitrario aún podría leer `.env`; para aislamiento a nivel de SO activa el sandbox de Claude Code) y `.claude\settings.local.json`
 - `lefthook.yml`, `infra\docker-compose.dev.yml`, `.github\workflows\ci.yml`
 
-> **Proyectos creados con la versión Antigravity:** ejecuta `init-project.ps1 ... -Force` (o `-RefreshSuiteOnly` para solo reglas/skills). El script avisa si encuentra `.agents\`; bórralo manualmente cuando confirmes la migración.
+> **Proyectos creados con la versión Antigravity:** ejecuta `init-project.ps1 ... -Force` (o `-RefreshSuiteOnly` para solo reglas/skills). `-Force` guarda antes cada archivo que sobrescribe como `<archivo>.bak.<timestamp>`: compara y recupera tus personalizaciones de `AGENTS.md`, CI o `.gitignore` antes de borrar los `.bak`. El script avisa si encuentra `.agents\`; bórralo manualmente cuando confirmes la migración.
 
 ### 2. Abrir el proyecto en Claude Code y probar 5 flujos
 ```powershell
@@ -164,4 +164,4 @@ Edita reglas y skills **siempre en `C:\dev\ai-swe-suite`**, corre `.\scripts\aud
 ```powershell
 .\scripts\init-project.ps1 -TargetPath "C:\dev\mi-producto" -RefreshSuiteOnly
 ```
-*(`-RefreshSuiteOnly` solo reemplaza `.claude/rules/` y `.claude/skills/`. `-Force` además regenera `AGENTS.md`, `CLAUDE.md`, `.mcp.json` y plantillas de infra; `.claude/settings.local.json` nunca se sobrescribe. No toca `docs/` ni tu código.)*
+*(`-RefreshSuiteOnly` solo reemplaza `.claude/rules/` y `.claude/skills/`. `-Force` además regenera `AGENTS.md`, `CLAUDE.md`, `.mcp.json` y plantillas de infra (con backup `.bak.<timestamp>` de cada archivo reemplazado); `.claude/settings.local.json` nunca se sobrescribe. No toca `docs/` ni tu código.)*
