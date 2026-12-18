@@ -1,0 +1,69 @@
+---
+name: api-builder
+description: Usar cuando se implementa una tarea atómica de backend (casos de uso, repositorios Drizzle/Mongo, controladores NestJS o Route Handlers/Server Actions en Next.js) siguiendo TDD estricto, Arquitectura Limpia, validación Zod, defensa anti-IDOR y ahorro de tokens.
+---
+
+# API Builder — Backend TDD, Clean Architecture y Defensa en Profundidad
+
+- **Modelo recomendado:** `Gemini 4 Argon` (dominio complejo, Auth, pagos, transacciones) o `Gemini 4 Hydrogen` (CRUD acotado y adaptadores simples según etiqueta de la tarea).
+- **Dependencias:** `codebase-memory-mcp`, `Context7 MCP`, `context-mode` (para salidas extensas de Vitest/tsc), `pnpm`.
+
+## Ley de Hierro
+**Ningún código de producción backend se escribe sin ver fallar primero el test que especifica su comportamiento (Rojo → Verde → Refactor), y ningún endpoint o Server Action se da por listo sin validación Zod y control explícito de propiedad del recurso (anti-IDOR).**
+
+## Protocolo de Ejecución
+
+### Paso 1: Carga quirúrgica de contexto (Ahorro de tokens)
+1. Lee la tarea atómica en `docs/04-specs/tasks/<historia>-tasks.md` (solo la tarea asignada `T-XX`).
+2. Usa `codebase-memory-mcp` para encontrar puertos, repositorios, errores de dominio y esquemas Zod ya existentes; evita abrir archivos irrelevantes.
+3. Si usas una API externa o de framework que no hayas verificado en esta sesión, consúltala con `Context7 MCP`.
+
+### Paso 2: Ciclo TDD Estricto (Rojo → Verde → Refactor)
+1. **ROJO:** Crea el archivo `*.spec.ts` cubriendo:
+   - Camino feliz con aserciones concretas sobre estado y respuesta.
+   - Fallo de validación Zod (entrada malformada o campos desconocidos).
+   - Rechazo de autorización/IDOR (usuario B intentando leer/mutar recurso de usuario A).
+   - Caso de borde especificado en la tarea (conflicto, idempotencia o recurso inexistente).
+   Ejecuta el test en PowerShell (`pnpm test <archivo>.spec.ts`) y **verifica que falla por la razón esperada** (nunca por error de sintaxis accidental sin reportar).
+2. **VERDE:** Implementa el código mínimo respetando separación de capas:
+   - `domain/`: Entidades, reglas puras, interfaces de repositorio y errores de dominio tipados (cero imports de NestJS/Next.js/Drizzle).
+   - `application/`: Caso de uso que valida permisos/propiedad, coordina el dominio y llama a puertos.
+   - `infrastructure/`: Repositorio Drizzle/Mongo + controlador NestJS o Server Action/Route Handler de Next.js.
+3. **REFACTOR:** Limpia duplicación sin cambiar contratos ni romper tests.
+
+### Paso 3: Controles Obligatorios según Perfil
+- **Si es Next.js (Perfil MVP — Server Actions / Route Handlers):**
+  - Tratar cada Server Action (`'use server'`) como endpoint `POST` público: verificar sesión (Better Auth), parsear con `schema.safeParse(input)` y delegar al caso de uso.
+  - Nunca devolver objetos crudos de error SQL al cliente; mapear errores de dominio a códigos HTTP / objeto `{ ok: false, code, message }` seguro.
+- **Si es NestJS (Perfil Monorepo):**
+  - Respetar el `Global AuthGuard`; marcar `@AllowAnonymous()` solo si la spec lo pide explícitamente.
+  - Validar `body`/`params`/`query` con Zod Pipe estricto.
+  - Prohibido crear *barrel files* (`index.ts`) internos, usar `forwardRef()` o `Scope.REQUEST`.
+  - Si es un webhook externo: leer `rawBody`, verificar firma criptográfica antes de procesar y registrar `eventId` para idempotencia.
+- **Integridad de datos:**
+  - Toda operación con 2 o más escrituras dependientes va dentro de `db.transaction(...)`.
+  - Todo listado aplica límite máximo (`limit <= 100`) y paginación.
+
+### Paso 4: Verificación Determinista
+Ejecuta en PowerShell (usando `context-mode` si la suite genera salida extensa):
+```powershell
+pnpm test <archivo>.spec.ts
+pnpm typecheck
+pnpm lint
+```
+
+## Tabla Anti-Racionalización
+
+| Excusa común | Realidad / Regla obligatoria |
+| :--- | :--- |
+| "El endpoint es un CRUD simple, escribo el test después de implementarlo." | Los tests escritos después suelen validar el bug junto con la implementación. Respeta Rojo → Verde siempre. |
+| "Ya validé el formulario en React, no hace falta Zod en el Server Action / NestJS." | El cliente es hostil. Toda frontera backend valida con Zod independientemente del frontend. |
+| "El query busca por `id`, nadie va a adivinar el UUID de otro usuario." | Oscuridad no es seguridad (OWASP A01 Broken Access Control). Filtra siempre por `and(eq(table.id, id), eq(table.userId, actor.id))` o verifica propiedad en el caso de uso. |
+| "Aprovecho y refactorizo otro módulo que vi feo." | Fuera de alcance. Rompe el diff limpio y ensucia el PR. Anótalo como nota técnica sin tocar archivos fuera de la tarea. |
+
+## Stop Conditions
+- **Éxito:** Tests de la tarea (unitarios e integración), `pnpm typecheck` y `pnpm lint` en `exit code 0`; únicamente los archivos declarados en la tarea fueron tocados.
+- **Regla de 3 fallos:** Si tras 3 intentos de corrección un test o error de tipos persiste, detener y cambiar a `/systematic-debug` en lugar de parchear a ciegas.
+
+## Verification-Before-Completion Gate
+Antes de responder que la tarea está lista, muestra los comandos ejecutados en este turno, su `exit code 0` real y la lista exacta de archivos modificados (`git status --short`).

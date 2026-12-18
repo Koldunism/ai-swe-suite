@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "context7": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "@upstash/context7-mcp@latest"],
+      "description": "Documentación oficial actualizada por versión exacta de librerías"
+    },
+    "codebase-memory-mcp": {
+      "command": "codebase-memory-mcp.exe",
+      "args": [],
+      "description": "Grafo local persistente de símbolos y llamadas (Tree-sitter + LSP) para ahorro de tokens"
+    },
+    "context-mode": {
+      "command": "cmd",
+      "args": ["/c", "npx", "-y", "context-mode"],
+      "description": "Sandbox local + SQLite FTS5 para evitar que logs de tests/builds saturen el contexto"
+    },
+    "fetch": {
+      "command": "uvx",
+      "args": ["mcp-server-fetch"],
+      "description": "Consulta web directa gratuita para relevamiento de mercado y docs sin API paga"
+    }
+  }
+}

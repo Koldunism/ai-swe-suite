@@ -1,0 +1,90 @@
+---
+name: sec-shield
+description: Usar antes de un release, tras cambios en Auth/pagos/infraestructura o al modificar reglas y MCPs para ejecutar una auditoría de seguridad completa a $0: runtime Node 22+ y CVEs Next.js, pnpm audit, Semgrep CE, Trivy (vulnerabilidades, secretos y Docker), hardening de Better Auth/Neon y escaneo AgentShield sobre .agents/.
+---
+
+# Sec Shield — Auditoría AppSec, Supply Chain y Seguridad Agéntica ($0)
+
+- **Modelo recomendado:** `Gemini 4 Argon`
+- **Modo operativo:** **Solo lectura y diagnóstico.** Produce un reporte de seguridad y checklist de remediación; nunca rota secretos ni modifica producción por su cuenta.
+- **Dependencias (100% gratuitas):** `pnpm audit`, `Semgrep CE` (local o vía Docker), `Trivy` (local o vía Docker), `npx ecc-agentshield`, `context-mode` (para salidas extensas de escáneres).
+- **Referencia bajo demanda:** Leer `references/security-checklist-2026.md` durante la auditoría manual de código e infraestructura.
+
+## Ley de Hierro
+**Ninguna app se despliega a producción sin pasar las 4 capas de auditoría: (1) Runtime y CVEs críticos, (2) Escaneo SAST/SCA/Secretos determinista, (3) Revisión de Auth/Headers/DB, y (4) Auditoría agéntica con `AgentShield`.** Si un escáner no está instalado localmente, reportar explícitamente `[NO EJECUTADO — FALTA BINARIO]` y proveer el comando exacto o correrlo vía Docker; jamás marcarlo como aprobado.
+
+## Protocolo de Ejecución (4 Capas)
+
+### Capa 1: Runtime, Dependencias y CVEs Críticos (Baseline 2026)
+1. Verifica versión de Node en `package.json` (`engines.node`), `.nvmrc`, `Dockerfile` y `.github/workflows/ci.yml`:
+   - **Bloqueante si aparece Node 20 o inferior** (Node 20 alcanzó EOL en abril de 2026; exigir **Node >= 22 LTS**).
+2. Verifica versiones en `package.json` / `pnpm-lock.yaml`:
+   - `next`: exigir líneas parcheadas contra `CVE-2025-55182` (React2Shell), `CVE-2025-29927` (middleware bypass), DoS en Server Actions y vulnerabilidades de optimización de imagen (`sharp`/AVIF).
+   - `better-auth`, `drizzle-orm`, `@nestjs/*`: verificar ausencia de advisories críticos.
+3. Ejecuta auditoría de dependencias en PowerShell:
+   ```powershell
+   pnpm audit --prod --audit-level=high
+   ```
+
+### Capa 2: Escaneo Determinista SAST, Secretos y Contenedores ($0)
+Ejecuta en PowerShell (aislando salidas extensas con `context-mode`; usar Docker si el binario nativo no está en Windows PATH):
+1. **Semgrep CE (SAST TypeScript / Next.js / NestJS / OWASP):**
+   ```powershell
+   docker run --rm -v "${PWD}:/src" semgrep/semgrep semgrep scan --config p/owasp-top-ten --config p/typescript --config p/nodejs --config p/react --config p/secrets --error /src
+   ```
+   *(Si `semgrep` está instalado localmente, invocarlo directo.)*
+2. **Trivy (Dependencias, Secretos en repo y Misconfigurations en Docker/IaC):**
+   ```powershell
+   trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL .
+   ```
+   *(Alternativa Docker si falta binario local: `docker run --rm -v "${PWD}:/src" aquasec/trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL /src`.)*
+
+### Capa 3: Auditoría Manual Dirigida (AppSec Web Fullstack)
+Lee `references/security-checklist-2026.md` y verifica en el código real:
+- **Auth & Sesiones (Better Auth):** `BETTER_AUTH_SECRET` validado (>= 32 chars), `trustedOrigins` explícitos (sin wildcard `*`), `httpOnly`, `useSecureCookies: true` en prod, *rate limiting* activo en login/signup/reset, cookies compatibles con Safari ITP en Perfil Monorepo.
+- **Autorización y Anti-IDOR:** Muestreo de al menos 3 endpoints/Server Actions mutables confirmando validación Zod + chequeo de propiedad en DAL/caso de uso.
+- **Headers HTTP de Seguridad (`next.config.*` / Helmet en NestJS):** `Content-Security-Policy`, `Strict-Transport-Security` (HSTS), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, protección clickjacking (`frame-ancestors`).
+- **Base de Datos y Terceros:** Cadenas de Neon con `sslmode=require&channel_binding=require`, cero `.env` trackeados en Git (`git ls-files "*.env*"`), webhooks con verificación de firma sobre `rawBody`, SVGs en `public/` sin `<script>`, `on*=` ni `<foreignObject>`, `images.remotePatterns` restringido (anti-SSRF).
+
+### Capa 4: Seguridad de Agentes y MCP (`AgentShield`)
+1. Ejecuta `AgentShield` en PowerShell:
+   ```powershell
+   cmd /c npx -y ecc-agentshield scan "."
+   ```
+2. Audita manualmente `.agents/mcp_config.json` y `%USERPROFILE%\.gemini\config\mcp_config.json`:
+   - Confirmar que **PostHog MCP** tiene `POSTHOG_READ_ONLY: "true"` y usa key de solo lectura.
+   - Confirmar que **Neon MCP** apunta solo a entorno dev/branching y jamás contiene secretos hardcodeados en texto plano (solo `${VAR}`), ni acceso libre de escritura a producción.
+   - Confirmar que ninguna regla o skill contiene instrucciones inseguras (ej. "desactivar TLS", "ejecutar `--no-verify`", "leer `.env` y enviarlo a URL externa").
+
+## Formato del Reporte de Seguridad
+
+```markdown
+## Reporte Sec-Shield — `<proyecto / fecha>`
+- **Estado de Release:** `SEGURO PARA DEPLOY` | `BLOQUEADO POR SEGURIDAD`
+
+| Capa | Herramienta | Estado | Hallazgos Críticos/Altos |
+| :--- | :--- | :--- | :--- |
+| 1. Runtime & SCA | Node check + `pnpm audit` | PASS / FAIL | |
+| 2. SAST | Semgrep CE | PASS / FAIL / NO EJECUTADO | |
+| 3. Secretos & Infra | Trivy FS | PASS / FAIL / NO EJECUTADO | |
+| 4. AppSec Web | Checklist 2026 (Auth/Headers/DB) | PASS / FAIL | |
+| 5. Seguridad Agéntica | AgentShield + MCP audit | PASS / FAIL | |
+
+### Hallazgos y Plan de Remediación Priorizado
+1. **`[CRÍTICO]` — Título (`archivo:línea`):** Descripción del vector + remediación exacta.
+```
+
+## Tabla Anti-Racionalización
+
+| Excusa común | Realidad / Regla obligatoria |
+| :--- | :--- |
+| "Es un MVP chico, nadie me va a atacar todavía." | Los bots automatizados escanean subdominios `.pages.dev`, endpoints `/api/auth`, variables expuestas y CVEs de Next.js minutos después del deploy. |
+| "No tengo Trivy ni Semgrep instalados en Windows, marco PASS manual." | Prohibido falsificar resultados. Usar los comandos Docker incluidos o marcar explícitamente `[NO EJECUTADO]` y resolver en CI (`ci.yml`). |
+| "Pego mi `POSTHOG_API_KEY` directo en `.agents/mcp_config.json`, el repo es privado." | Los repos privados se comparten, se filtran o se vuelven públicos accidentalmente. Siempre variables de entorno `${VAR}` y nunca secretos commiteados. |
+
+## Stop Conditions
+- **Éxito:** Todas las capas evaluadas con evidencia real (o marcada explícitamente cualquier herramienta ausente) y reporte emitido sin haber modificado archivos ni infraestructura.
+- **Bloqueo inmediato:** Si se detecta un secreto real commiteado en el historial de Git, emitir alerta `[CRÍTICO]` instruyendo **rotar la credencial inmediatamente** (borrar el archivo en un commit nuevo NO limpia el historial Git).
+
+## Verification-Before-Completion Gate
+Verifica que cada herramienta reportada como `PASS` fue realmente ejecutada en este turno con `exit code 0` y que ningún token/clave real fue impreso en el chat ni en el reporte.

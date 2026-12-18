@@ -1,0 +1,104 @@
+---
+name: qa-verifier
+description: Usar antes de abrir un Pull Request o cerrar una historia/épica para ejecutar la compuerta completa de calidad: análisis estático, Vitest, build de producción, tests E2E Playwright anti-flakiness (aislando salidas con context-mode) y verificación exploratoria en el navegador integrado de Antigravity.
+---
+
+# QA Verifier — Pirámide de Testing, Playwright Anti-Flakiness y Gate Pre-PR
+
+- **Modelo recomendado:** `Gemini 4 Hydrogen` (ejecución mecánica de compuertas y redacción de specs E2E estándar). Si descubre un fallo no trivial de lógica o concurrencia, **no parchear a ciegas**: derivar a `/systematic-debug` con `Gemini 4 Argon`.
+- **Dependencias:** `context-mode` (obligatorio para capturar salidas extensas de Vitest, `next build` y Playwright sin inundar la ventana de contexto), **Navegador integrado de Google Antigravity**, `pnpm`, `Biome`, `Vitest`, `Playwright CLI`.
+- **Referencia bajo demanda:** Leer `references/playwright-and-qa-matrix.md` antes de escribir o corregir tests E2E en Playwright o configurar `playwright.config.ts`.
+
+## Ley de Hierro
+**PROHIBIDO dar un PR o historia por "verificada" asumiendo que un chequeo implica otro.** Un linter verde no prueba que TypeScript compile; TypeScript verde no prueba que el build de producción pase; los tests unitarios verdes no prueban que el flujo funcione en el navegador real. Cada compuerta debe ejecutarse en el mismo turno y retornar `exit code 0` real.
+
+## Protocolo de Ejecución (6 Compuertas Secuenciales)
+
+### Paso 1: Alcance de la verificación
+1. Identifica la rama actual y los archivos afectados en PowerShell:
+   ```powershell
+   git status --short
+   git diff --stat main...HEAD
+   ```
+2. Lee los criterios *Given-When-Then* y los 6 bordes de la historia correspondiente en `docs/04-specs/stories/` para saber exactamente qué comportamientos son obligatorios de probar.
+
+### Paso 2: Compuerta Estática (Lint, Formato y Tipos)
+Ejecuta en PowerShell (canalizando a `context-mode` si se esperan muchos errores):
+```powershell
+pnpm lint
+pnpm typecheck
+```
+- **Regla:** Cero warnings silenciados con `@ts-ignore`, `@ts-expect-error` sin justificación o `biome-ignore` arbitrarios. Si aparecen en el diff, reportarlos como fallo de calidad.
+
+### Paso 3: Compuerta Unitaria e Integración (Vitest)
+Ejecuta la suite afectada y luego la suite completa del workspace:
+```powershell
+pnpm test -- --run
+```
+- Verifica que exista cobertura real sobre:
+  - Casos felices de negocio.
+  - Fallos de validación Zod.
+  - Escenarios anti-IDOR (`401`/`403`/`404`).
+  - Integración contra PostgreSQL/Mongo real en Docker cuando la historia toque persistencia o migraciones.
+
+### Paso 4: Compuerta de Build de Producción
+Ejecuta el build real (descubre fallos de Server/Client boundaries, imports de servidor en cliente, rutas dinámicas y variables de entorno que `tsc` no siempre detecta):
+```powershell
+pnpm build
+```
+- Si el proyecto es Perfil Monorepo, verifica el build tanto de `apps/web` como de `apps/api`.
+
+### Paso 5: Compuerta E2E en Playwright (Anti-Flakiness)
+Si la historia incluye flujos críticos de usuario (registro/login, checkout, creación/edición principal, permisos visibles):
+1. Lee `references/playwright-and-qa-matrix.md` y verifica (o crea) el spec E2E cumpliendo sin excepciones:
+   - Locators por accesibilidad: `getByRole` → `getByLabel` → `getByText` → `getByTestId` (cero selectores CSS/XPath frágiles).
+   - **Cero `page.waitForTimeout(...)`**; solo aserciones *web-first* auto-reintentables.
+   - Estado aislado por test creado vía API/seed (nunca encadenando tests dependientes).
+   - Sesión reutilizada vía `storageState` desde `globalSetup`.
+   - `page.route()` **únicamente** para APIs de terceros (pagos, emails, PostHog), jamás mockeando tu propio backend.
+2. Ejecuta Playwright en PowerShell (usando `context-mode` para resumir reportes largos):
+   ```powershell
+   pnpm test:e2e
+   ```
+
+### Paso 6: Verificación Exploratoria en Navegador Integrado de Antigravity
+Abre la app en `http://localhost:3000` (o puerto del proyecto) con el **navegador integrado de Antigravity** y valida:
+1. **Responsive real:** Viewport Mobile (`375×812`) y Desktop (`1440×900`) — cero overflow horizontal, cero textos cortados ilegibles, botones primarios >= `44×44px` en móvil.
+2. **Consola y Red:** **0 errores en consola** (especialmente *React hydration mismatches*), **0 peticiones 4xx/5xx inesperadas** en Network.
+3. **Teclado y estados:** Recorre el formulario/flujo principal usando solo `Tab`, `Enter` y `Escape`; comprueba estado vacío, estado de error de validación y deshabilitación contra doble clic al enviar.
+
+## Formato del Reporte QA Obligatorio
+
+```markdown
+## Reporte QA — Rama `<nombre-rama>`
+- **Historia / Tareas verificadas:** `US-XX` / `T-01..T-05`
+- **Veredicto:** APTO PARA AUDITORÍA (`/code-auditor`) | BLOQUEADO
+
+| Compuerta | Comando | Resultado | Evidencia / Notas |
+| :--- | :--- | :--- | :--- |
+| Lint & Formato | `pnpm lint` | PASS / FAIL (exit X) | |
+| Tipos | `pnpm typecheck` | PASS / FAIL (exit X) | |
+| Unit & Integración | `pnpm test -- --run` | PASS / FAIL (N passed) | |
+| Build Producción | `pnpm build` | PASS / FAIL (exit X) | |
+| E2E Playwright | `pnpm test:e2e` | PASS / FAIL / N/A | |
+| Browser Antigravity | 375px + 1440px | PASS / FAIL | Consola: 0 err · Red: 0 err |
+
+### Fallos Reproducibles (si los hay)
+1. **[Archivo / Ruta]:** Pasos exactos, error real y siguiente acción (`/systematic-debug`).
+```
+
+## Tabla Anti-Racionalización
+
+| Excusa común | Realidad / Regla obligatoria |
+| :--- | :--- |
+| "Solo cambié un texto en un componente, no hace falta correr `pnpm build`." | Cambios triviales rompen imports de Server/Client Components o linting con frecuencia. Correr la compuerta completa. |
+| "El test de Playwright falla a veces por timing, le pongo `waitForTimeout(1500)`." | `waitForTimeout` introduce flakiness estructural y oculta race conditions reales de UI. Usa aserciones *web-first* o espera respuesta de red/DOM real. |
+| "Mockeo mi propio endpoint `/api/orders` en E2E para que corra más rápido." | Si mockeas tu backend en E2E, solo estás haciendo un test unitario lento. El E2E existe para probar el contrato real frontend ↔ backend ↔ DB. |
+| "Un test falló pero seguro es basura del entorno; pongo APTO con nota." | Prohibido aprobar con fallos rojos. Investiga y demuestra causa o marca `BLOQUEADO`. |
+
+## Stop Conditions
+- **Éxito:** Todas las compuertas aplicables en `exit code 0`, 0 errores en navegador integrado y reporte QA emitido. Recomendar abrir sesión limpia en *Agent Manager* para ejecutar `/code-auditor`.
+- **Fallo de test o build:** No encadenar más de 2 ajustes triviales de spec; si el fallo apunta a código de producción, detener y derivar a `/systematic-debug`.
+
+## Verification-Before-Completion Gate
+Verifica que cada fila de la tabla del Reporte QA refleje comandos realmente ejecutados en este turno con su conteo real de tests y código de salida exacto.
