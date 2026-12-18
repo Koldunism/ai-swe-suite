@@ -118,7 +118,7 @@ Comprueba que `C:\dev\smoke-test-app` contiene:
 - `AGENTS.md` (constitución del proyecto) y `CLAUDE.md` (importa `@AGENTS.md` + notas de Claude Code)
 - `.claude\rules\` (5 reglas en Perfil MVP; 6 en Monorepo; +1 con `-IncludeMongo`)
 - `.claude\skills\` (18 carpetas con `SKILL.md`, cada una con sus `assets/`, `references/` y `scripts/`)
-- `.mcp.json` y `.claude\settings.local.json`
+- `.mcp.json`, `.claude\settings.json` (permisos versionados: bloquea lectura de `.env*` y `git push --force`/`drizzle-kit push`; pide confirmación en push, merge, deploy y migraciones) y `.claude\settings.local.json`
 - `lefthook.yml`, `infra\docker-compose.dev.yml`, `.github\workflows\ci.yml`
 
 > **Proyectos creados con la versión Antigravity:** ejecuta `init-project.ps1 ... -Force` (o `-RefreshSuiteOnly` para solo reglas/skills). El script avisa si encuentra `.agents\`; bórralo manualmente cuando confirmes la migración.

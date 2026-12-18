@@ -129,7 +129,21 @@ function Write-FromTemplate {
 # 4. MCP del proyecto (.mcp.json) + aprobacion/bloqueo local de servidores
 Copy-Template -RelSrc "templates\mcp.project.json" -RelDst ".mcp.json"
 # settings.local.json es personal: nunca se sobrescribe, ni con -Force
+$SettingsLocal = Join-Path $ResolvedTarget ".claude\settings.local.json"
+$SettingsExisted = Test-Path $SettingsLocal
 Copy-Template -RelSrc "templates\claude\settings.local.json" -RelDst ".claude\settings.local.json" -NeverOverwrite
+# Sin NEON_DEV_API_KEY el servidor neon-dev falla al arrancar: se deja desactivado hasta definir la variable
+if (-not $SettingsExisted -and -not $env:NEON_DEV_API_KEY -and
+    -not [Environment]::GetEnvironmentVariable("NEON_DEV_API_KEY", "User")) {
+    $Settings = Get-Content -Path $SettingsLocal -Raw -Encoding UTF8 | ConvertFrom-Json
+    $Settings.enabledMcpjsonServers = @($Settings.enabledMcpjsonServers | Where-Object { $_ -ne "neon-dev" })
+    $Settings.disabledMcpjsonServers = @($Settings.disabledMcpjsonServers) + "neon-dev"
+    [System.IO.File]::WriteAllText($SettingsLocal, ($Settings | ConvertTo-Json -Depth 5), $Utf8NoBom)
+    Write-Warning "NEON_DEV_API_KEY no definida: 'neon-dev' queda desactivado en .claude\settings.local.json (activalo al definir la variable)."
+}
+
+# Permisos versionados del proyecto: bloquea lectura de secretos y comandos destructivos; pide confirmacion en deploys
+Copy-Template -RelSrc "templates\claude\settings.json" -RelDst ".claude\settings.json"
 
 # 5. AGENTS.md (constitucion del proyecto) + CLAUDE.md (importa @AGENTS.md)
 $MongoNote = if ($IncludeMongo) { " + MongoDB (segun ADR)" } else { "" }

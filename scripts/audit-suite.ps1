@@ -177,6 +177,14 @@ foreach ($SF in $SkillFiles) {
         if ($ExtraRaw -and $ExtraRaw -match $LegacyPattern) { Write-Err "$Dir`: referencia heredada en $($Extra.Name)" }
     }
 
+    # PowerShell 5.1 lee los .ps1 sin BOM como ANSI: cualquier caracter no ASCII exige UTF-8 con BOM
+    foreach ($Ps1 in @(Get-ChildItem -Path $SF.Directory.FullName -Recurse -Filter "*.ps1")) {
+        $Bytes = [System.IO.File]::ReadAllBytes($Ps1.FullName)
+        $HasBom = $Bytes.Length -ge 3 -and $Bytes[0] -eq 0xEF -and $Bytes[1] -eq 0xBB -and $Bytes[2] -eq 0xBF
+        $NonAscii = @($Bytes | Where-Object { $_ -gt 0x7F }).Count -gt 0
+        if ($NonAscii -and -not $HasBom) { Write-Err "$Dir`: $($Ps1.Name) tiene caracteres no ASCII sin BOM UTF-8 (PowerShell 5.1 los corrompe)" }
+    }
+
     if ($ErrorsFound -eq $Before) {
         Write-Host ("    [OK]    {0,-18} (description {1} chars, {2} lineas)" -f $Dir, $DescLen, $Lines) -ForegroundColor Green
     }
