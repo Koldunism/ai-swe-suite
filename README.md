@@ -57,3 +57,6 @@ Suite personal de ingeniería de software **AI-First** para **Claude Code** en *
 4. Abrir el proyecto con `claude` y arrancar con `/idea-forge`.
 
 Consulta `INSTALL_AND_SMOKE_TEST.md` para la guía detallada.
+
+## Licencia
+[MIT](LICENSE).

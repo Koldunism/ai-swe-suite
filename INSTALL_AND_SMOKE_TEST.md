@@ -6,8 +6,11 @@ Esta guía te lleva desde clonar/descomprimir `ai-swe-suite` hasta tener tu ento
 
 ## Paso 1: Desbloquear y versionar el repositorio maestro (2 min)
 
-1. Coloca la suite en una carpeta fija, por ejemplo `C:\dev\ai-swe-suite`.
-2. Si vino en un `.zip`, desbloquea los scripts (*Mark of the Web*):
+1. Clona la suite en una carpeta fija, por ejemplo `C:\dev\ai-swe-suite`:
+   ```powershell
+   git clone https://github.com/Koldunism/ai-swe-suite.git C:\dev\ai-swe-suite
+   ```
+2. Si la descargaste como `.zip`, desbloquea los scripts (*Mark of the Web*):
    ```powershell
    Get-ChildItem -Path . -Recurse | Unblock-File
    ```
@@ -93,7 +96,7 @@ Debes ver:
 2. **MCP por proyecto (`.mcp.json`)** — los crea `init-project.ps1`:
    - `playwright` (activo): verificación visual en navegador real para `/ui-builder` y `/qa-verifier`. Se lanza con `npx` y versión fijada (sin `cmd /c`) y solo navega a `http://localhost:3000` (`--allowed-origins`).
    - `neon-dev` (activo solo si `NEON_DEV_API_KEY` estaba definida al ejecutar `init-project.ps1`; si no, queda en `disabledMcpjsonServers`): servidor remoto oficial `https://mcp.neon.tech/mcp`; requiere una API key con alcance al proyecto de **desarrollo**.
-   - `penpot` (desactivado): actívalo en la fase `/ux-system` tras arrancar el servidor local de [`penpot/penpot-mcp`](https://github.com/penpot/penpot-mcp) (escucha en `http://localhost:4401/mcp`) con el plugin de Penpot abierto.
+   - `penpot` (desactivado): servidor remoto oficial de Penpot `https://design.penpot.app/mcp/stream`, con acceso por OAuth y sin claves en el repo (`/mcp` → `penpot` → Authenticate). Actívalo en la fase `/ux-system` y, con el archivo abierto en Penpot, activa **MCP → Connect** en su barra de herramientas. El repo `penpot/penpot-mcp` (servidor local) está archivado.
    - `posthog-readonly` (desactivado): servidor remoto oficial `https://mcp-eu.posthog.com/mcp`; actívalo al lanzar a producción con una Personal API Key **solo con scopes `:read`** en `POSTHOG_READONLY_PERSONAL_API_KEY`.
 3. **Activar/desactivar servidores del proyecto:** edita `.claude/settings.local.json` (no se versiona) moviendo el nombre entre `enabledMcpjsonServers` y `disabledMcpjsonServers`, y reinicia Claude Code. Revisa el estado con `/mcp`.
 4. Alternativa a Playwright MCP: **Claude in Chrome** (`/chrome`).
