@@ -1,6 +1,6 @@
 ---
 name: task-decomposer
-description: "Usar cuando una historia refinada (docs/04-specs/stories/*.md) y la arquitectura están listas y se necesita descomponerlas en tareas atómicas ejecutables por agentes en una sola sesión, con mapa de archivos, grafo de dependencias, comandos de verificación, ruteo Opus/Sonnet y creación opcional de GitHub Issues."
+description: "Usar cuando una historia refinada (docs/04-specs/stories/*.md) y la arquitectura están listas y se necesita descomponerlas en tareas atómicas ejecutables por agentes en una sola sesión, con mapa de archivos, grafo de dependencias, comandos de verificación, ruteo Opus/Sonnet y sincronización opcional con GitHub Issues + Projects (sub-issues y dependencias)."
 argument-hint: "[ruta a docs/04-specs/stories/<epica>.md]"
 model: opus
 ---
@@ -8,7 +8,7 @@ model: opus
 # Task Decomposer — De Historias a Tareas Atómicas para Agentes
 
 - **Modelo:** `Claude Opus` (fijado con `model: opus` en el frontmatter).
-- **Dependencias:** `codebase-memory-mcp` (para inspeccionar archivos y símbolos existentes sin leer el repo entero), `gh` CLI (opcional, solo si el usuario pide sincronizar GitHub Issues). Escritura en `docs/04-specs/tasks/<historia>-tasks.md`.
+- **Dependencias:** `codebase-memory-mcp` (para inspeccionar archivos y símbolos existentes sin leer el repo entero), `gh` CLI con scopes `repo` y `project` (opcional, solo si el usuario pide seguimiento en GitHub Issues + Projects). Escritura en `docs/04-specs/tasks/<historia>-tasks.md`.
 
 ## Ley de Hierro
 **Ninguna tarea puede ser ambigua ni tan grande como para agotar una ventana de contexto.** Cada tarea debe tocar un conjunto acotado de archivos, tener un único comando de verificación determinista y poder ejecutarse en una sesión limpia sin que el agente tenga que adivinar nombres de tipos, rutas ni fronteras arquitectónicas.
@@ -18,6 +18,7 @@ model: opus
 ### Paso 1: Lectura de contexto y estado real del repo
 1. Lee la historia en `docs/04-specs/stories/<epica>.md`, `docs/03-architecture/system-design.md` (si existe) y `docs/02-ux/DESIGN.md` (si hay UI).
 2. Usa `codebase-memory-mcp` para ubicar módulos, repositorios, esquemas Zod y componentes ya existentes en el proyecto (evita duplicar helpers o romper convenciones reales).
+3. **Repo sin código** (no existe `package.json`): la primera tarea del plan es el bootstrap con skill ejecutor `/project-scaffold` y `[Sonnet]`; todas las demás dependen de ella.
 
 ### Paso 2: Mapa de Archivos ANTES de las tareas
 Diseña primero una tabla **Archivo → Acción (`Crear`/`Modificar`) → Responsabilidad única**.
@@ -30,7 +31,8 @@ Cada tarea debe ser completable en un único ciclo TDD y declarar obligatoriamen
 - **Modelo asignado:**
   - `[Opus]` → Migraciones DB, Auth/RBAC, lógica de dominio compleja, integraciones críticas, arquitectura.
   - `[Sonnet]` → Contratos simples, CRUD repetitivo, vistas UI estándar sobre `DESIGN.md`, assets, ajustes mecánicos.
-- **Skill de ejecución recomendado:** `/db-modeler`, `/api-builder`, `/ui-builder`, `/web-assets` o `/qa-verifier`.
+- **Skill de ejecución recomendado:** `/project-scaffold` (solo bootstrap), `/db-modeler`, `/api-builder`, `/ui-builder`, `/web-assets` o `/qa-verifier`.
+- **Diseño (solo tareas de UI):** enlace a la página de Penpot y fecha de aprobación del owner (`.claude/rules/22-design-first-penpot.md`). Si aún no hay maquetado aprobado, añade una tarea previa de diseño en Penpot (`/ux-system`) y marca las tareas de UI como bloqueadas por ella.
 - **Dependencias:** `Ninguna` o `Depende de: T-01, T-02` (incluir diagrama Mermaid del grafo si hay >4 tareas).
 - **Archivos exactos:** Rutas completas a crear/modificar.
 - **Especificación precisa (sin transcribir el código entero):** Firmas de funciones/tipos exactos, nombres de tablas/endpoints, reglas de error y lista de casos de test obligatorios. **Prohibido pegar bloques largos de implementación completa en el plan.**
@@ -44,9 +46,9 @@ Antes de mostrar el plan al usuario, audítalo internamente contra estos 5 crite
 4. **Sección *Review Focus*:** Incluir los **5 modos de fallo más probables** de esta historia (ej. IDOR, race condition, fuga de props RSC, migración bloqueante) y qué test específico lo atrapa.
 5. **Proporción:** El plan debe ser conciso y estructurado, nunca más extenso que el código que especifica.
 
-### Paso 5: Escritura y Sincronización Opcional con GitHub Issues
-1. Guarda el plan en `docs/04-specs/tasks/<historia>-tasks.md` usando [`assets/task-plan.template.md`](assets/task-plan.template.md).
-2. Pregunta al usuario si desea crear las tareas en GitHub Issues. Solo tras confirmación, ejecuta en PowerShell comandos `gh issue create --title "[T-01] ..." --body "..." --label "model:opus"` (verificando antes que `gh auth status` esté activo).
+### Paso 5: Escritura y Sincronización Opcional con GitHub (Issues + Projects)
+1. Guarda el plan en `docs/04-specs/tasks/<historia>-tasks.md` usando [`assets/task-plan.template.md`](assets/task-plan.template.md). Usa IDs globales con prefijo de historia (`E01-US01-T01`) cuando planifiques más de una historia, para que título de Issue, rama y commit no colisionen.
+2. Pregunta al usuario si desea seguimiento en GitHub. Solo tras confirmación, lee [`references/github-projects.md`](references/github-projects.md): setup único del tablero (si no existe), Issues de historias y luego `scripts/sync-github-tasks.ps1` (ejecútalo primero con `-Help` y `-DryRun`). El script crea cada tarea como **sub-issue** de su historia, la agrega al Project con sus campos y crea las dependencias *blocked by* del grafo.
 
 ## Tabla Anti-Racionalización
 
@@ -57,7 +59,7 @@ Antes de mostrar el plan al usuario, audítalo internamente contra estos 5 crite
 | "Asigno todo a Opus por seguridad." | Etiquetar correctamente `[Sonnet]` en tareas mecánicas estira significativamente tu cuota de Claude. |
 
 ## Stop Conditions
-- **Éxito:** `docs/04-specs/tasks/<historia>-tasks.md` escrito, pasando la auto-revisión de 5 puntos, y (si se solicitó) Issues creados con sus URLs listadas.
+- **Éxito:** `docs/04-specs/tasks/<historia>-tasks.md` escrito, pasando la auto-revisión de 5 puntos, y (si se solicitó) Issues creados como sub-issues, en el Project y con dependencias, con sus URLs listadas.
 - **Fallo terminal:** Si `gh auth status` falla al intentar crear Issues, no reintentar en bucle; guardar el Markdown local y reportar el comando `gh auth login`.
 
 ## Verification-Before-Completion Gate

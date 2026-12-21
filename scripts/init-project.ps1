@@ -58,6 +58,7 @@ $RulesToCopy = @(
     "00-token-hygiene.md",
     "10-clean-architecture.md",
     "21-nextjs-react-ui.md",
+    "22-design-first-penpot.md",
     "30-sql-neon-auth.md",
     "40-testing-tdd.md"
 )
@@ -170,6 +171,9 @@ Write-FromTemplate -RelSrc "templates\project-CLAUDE.template.md" -RelDst "CLAUD
 
 # 6. Plantillas de infra / CI / Git
 Copy-Template -RelSrc "templates\git\lefthook.yml"              -RelDst "lefthook.yml"
+Copy-Template -RelSrc "templates\git\hooks\block-env-files.ps1" -RelDst "scripts\hooks\block-env-files.ps1"
+Copy-Template -RelSrc "templates\git\hooks\block-inline-secrets.ps1" -RelDst "scripts\hooks\block-inline-secrets.ps1"
+Copy-Template -RelSrc "templates\git\hooks\no-node20-drift.ps1" -RelDst "scripts\hooks\no-node20-drift.ps1"
 Copy-Template -RelSrc "templates\git\.gitignore.template"       -RelDst ".gitignore"
 Copy-Template -RelSrc "templates\docker\docker-compose.dev.yml" -RelDst "infra\docker-compose.dev.yml"
 Copy-Template -RelSrc "templates\ci\ci.yml"                     -RelDst ".github\workflows\ci.yml"

@@ -7,7 +7,7 @@ model: opus
 # UX System — Flujos, Penpot MCP y Design System Accesible
 
 - **Modelo:** `Claude Opus` (fijado con `model: opus` en el frontmatter).
-- **Dependencias:** `Penpot MCP` (opcional: declarado en `.mcp.json` y desactivado por defecto; para usarlo, muévelo de `disabledMcpjsonServers` a `enabledMcpjsonServers` en `.claude/settings.local.json` y reinicia Claude Code). Escritura en `docs/02-ux/user-flows.md` y `docs/02-ux/DESIGN.md`.
+- **Dependencias:** `Penpot MCP` (opcional: declarado en `.mcp.json` y desactivado por defecto; para usarlo, muévelo de `disabledMcpjsonServers` a `enabledMcpjsonServers` en `.claude/settings.local.json` y reinicia Claude Code). Escritura en `docs/02-ux/user-flows.md`, `docs/02-ux/DESIGN.md` y `docs/02-ux/explorations/`.
 
 ## Ley de Hierro
 **Ninguna decisión visual queda en capturas sueltas ni en valores hardcodeados, y ningún diseño pasa sin cumplir WCAG 2.2 AA.** Todo color, tipografía, espaciado y estado de interacción debe quedar formalizado como tokens semánticos en `docs/02-ux/DESIGN.md` antes de construir UI.
@@ -24,8 +24,15 @@ model: opus
 Documenta con diagramas Mermaid cada flujo principal del MVP cubriendo obligatoriamente:
 - **Punto de entrada y objetivo del usuario.**
 - **Camino feliz** paso a paso (máxima fricción reducida).
-- **Los 4 estados obligatorios por vista:** Vacío (*first-time user* con CTA claro), Cargando (skeleton con layout estable, sin saltos), Error recuperable (mensaje accionable + reintento) y Datos reales (incluyendo textos largos y desbordes).
+- **Los 4 estados obligatorios por vista:** Vacío (*first-time user* con CTA claro), Cargando (skeleton con layout estable, sin saltos), Error recuperable (mensaje accionable + reintento) y Datos reales (incluyendo textos largos y desbordes). En vistas estáticas o generadas en build, un estado puede marcarse **`N/A` solo con justificación explícita** y la regla de build equivalente (ej. "sección sin datos no se renderiza; el schema falla el build si faltan campos obligatorios"). Prohibido omitir la fila.
 - **Puntos de abandono y micro-copy crítico:** Validaciones inline, confirmaciones de acciones destructivas y feedback tras mutaciones (toast/banner accesible).
+
+### Paso 2.5: Exploración de direcciones visuales con contenido real (Gate humano)
+Antes de fijar tokens, el usuario debe **ver** opciones, no leer descripciones (especialmente si no revisa archivos en el IDE o Penpot no está conectado):
+1. Genera `docs/02-ux/explorations/visual-directions.html`: un único archivo HTML autocontenido con **2 a 3 direcciones visuales claramente distintas**, cada una renderizando el mismo fragmento representativo (hero + una sección clave + el componente diferencial del producto) con **contenido real del dominio** (nunca *Lorem Ipsum* ni métricas inventadas: usa marcadores explícitos tipo `NN (valor real en build)`).
+2. Cada dirección incluye nombre, concepto en una línea, **por qué encaja con el ICP** y **riesgo principal**. Al menos una debe romper deliberadamente el cliché visual del nicho.
+3. Ábrelo en el navegador del usuario (`Start-Process` en Windows) y presenta una tabla comparativa con tu recomendación razonada. Se admiten híbridos ("A con el hero de C").
+4. **No avances al Paso 3 sin una elección explícita.** Registra en `DESIGN.md` la dirección elegida, la fecha y la ruta de la exploración. El archivo se versiona como evidencia del proceso de diseño.
 
 ### Paso 3: Construcción y Auditoría del Design System (`docs/02-ux/DESIGN.md`)
 Define (o extrae desde Penpot) el contrato visual estructurado para Tailwind CSS siguiendo [`assets/DESIGN.template.md`](assets/DESIGN.template.md):
@@ -33,6 +40,14 @@ Define (o extrae desde Penpot) el contrato visual estructurado para Tailwind CSS
 2. **Tipografía:** Máximo 2 familias (ej. sans de interfaz + mono para datos/código), escala modular con tamaños, pesos e interlineados (`line-height`) exactos.
 3. **Espaciado, Grid y Radios:** Escala estricta base **4px** (`4, 8, 12, 16, 24, 32, 48, 64`), ancho máximo de contenedor y breakpoints responsive (`375px` mobile, `768px` tablet, `1280px+` desktop).
 4. **Inventario de componentes base:** Botones (variantes + estados `default/hover/focus-visible/disabled/loading`), inputs, modales/drawers, tablas/cards y alertas.
+
+### Paso 3.5: Maquetado en Penpot por épica (Gate humano, `.claude/rules/22-design-first-penpot.md`)
+Antes de implementar cualquier épica con vistas nuevas, el usuario debe **ver y aprobar** el maquetado:
+1. Con `Penpot MCP` conectado (archivo abierto y **MCP → Connect** activado), valida primero las capacidades (crear tableros, textos, componentes y exportar PNG) y que las fuentes de `DESIGN.md` existan en Penpot (`penpot.fonts`). Si no existen, notifícalo y propón la alternativa más cercana, anotándola.
+2. Crea en Penpot los **tokens** de `DESIGN.md` (colores, tipografías, espaciado, radios) y los **componentes** nuevos de la épica con sus estados (default/hover/focus/disabled/loading cuando aplique).
+3. Maqueta cada pantalla afectada en **móvil (375), tablet (768) y escritorio (1440)**, sobre la página real (no solo el componente aislado) y con **todos los estados** de `user-flows.md` (vacío, cargando, error recuperable, datos reales, y los límites de la historia). Contenido real, nunca *Lorem Ipsum*.
+4. Exporta capturas con `export_shape` y preséntalas al usuario; itera hasta la **aprobación explícita**. Si la documentación se contradice (p. ej. copy de `user-flows.md` vs historia), señálalo y usa la fuente más reciente confirmada por el owner.
+5. Con la aprobación, registra el enlace/página de Penpot y la fecha en la historia y en cada tarea de UI, y sincroniza `DESIGN.md` y `user-flows.md` con cualquier token, componente o copy nuevo. Sin este registro, `/ui-builder` no arranca.
 
 ### Paso 4: Compuertas Duras WCAG 2.2 AA + Rúbrica Visual de 7 Ejes
 Audita todos los tokens y diseños (inspirado en `penpot-ai-kit`):
@@ -63,4 +78,4 @@ Audita todos los tokens y diseños (inspirado en `penpot-ai-kit`):
 - **Fallo transitorio (Penpot MCP):** Si el servidor MCP de Penpot no responde o no hay archivo abierto en Penpot, notificar al usuario qué pestaña/plugin abrir en lugar de reintentar en bucle; ofrecer continuar en modo *Design-Spec First*.
 
 ## Verification-Before-Completion Gate
-Verifica que `DESIGN.md` incluya valores hex concretos con su ratio de contraste verificado para pares texto/fondo críticos, escala de espaciado de 4px y los 4 estados de vista documentados en `user-flows.md`. Recomienda continuar con `/web-assets` o `/arch-blueprint`.
+Verifica que `DESIGN.md` incluya valores hex concretos con su ratio de contraste verificado para pares texto/fondo críticos, escala de espaciado de 4px, la dirección visual elegida por el usuario (Paso 2.5) registrada con fecha y ruta de exploración, y los 4 estados de vista documentados en `user-flows.md` (los `N/A` con justificación). Recomienda continuar con `/web-assets` o `/arch-blueprint`.

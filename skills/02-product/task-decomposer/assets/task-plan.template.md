@@ -1,6 +1,6 @@
 # Plan de Tareas Atómicas — {{STORY_ID}}: {{STORY_NAME}}
 
-- **Historia fuente:** `docs/04-specs/stories/{{STORY_FILE}}`
+- **Historia fuente:** `docs/04-specs/stories/{{STORY_FILE}}` · Issue #{{STORY_ISSUE}} (si hay seguimiento en GitHub; lo lee `scripts/sync-github-tasks.ps1`)
 - **Arquitectura fuente:** `docs/03-architecture/system-design.md`
 
 ## 1. Mapa de Archivos
@@ -20,7 +20,7 @@ graph LR
 
 ### T-01: [Título imperativo]
 - **Modelo:** `[Opus]` | `[Sonnet]`
-- **Skill ejecutor:** `/db-modeler` | `/api-builder` | `/ui-builder` | `/web-assets` | `/qa-verifier`
+- **Skill ejecutor:** `/project-scaffold` | `/db-modeler` | `/api-builder` | `/ui-builder` | `/web-assets` | `/qa-verifier`
 - **Depende de:** Ninguna
 - **Archivos:** `ruta/exacta.ts`, `ruta/exacta.spec.ts`
 - **Especificación (contratos y firmas):**

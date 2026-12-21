@@ -91,10 +91,10 @@ Debes ver:
 
 1. `claude mcp list` → deben aparecer `context7` y `codebase-memory-mcp` conectados.
 2. **MCP por proyecto (`.mcp.json`)** — los crea `init-project.ps1`:
-   - `playwright` (activo): verificación visual en navegador real para `/ui-builder` y `/qa-verifier`.
-   - `neon-dev` (activo solo si `NEON_DEV_API_KEY` estaba definida al ejecutar `init-project.ps1`; si no, queda en `disabledMcpjsonServers`): requiere la key de un proyecto/rama de **desarrollo**.
-   - `penpot` (desactivado): actívalo en la fase `/ux-system` con el plugin de Penpot abierto.
-   - `posthog-readonly` (desactivado): actívalo al lanzar a producción con una Personal API Key **Read-Only** en `POSTHOG_READONLY_PERSONAL_API_KEY`.
+   - `playwright` (activo): verificación visual en navegador real para `/ui-builder` y `/qa-verifier`. Se lanza con `npx` y versión fijada (sin `cmd /c`) y solo navega a `http://localhost:3000` (`--allowed-origins`).
+   - `neon-dev` (activo solo si `NEON_DEV_API_KEY` estaba definida al ejecutar `init-project.ps1`; si no, queda en `disabledMcpjsonServers`): servidor remoto oficial `https://mcp.neon.tech/mcp`; requiere una API key con alcance al proyecto de **desarrollo**.
+   - `penpot` (desactivado): actívalo en la fase `/ux-system` tras arrancar el servidor local de [`penpot/penpot-mcp`](https://github.com/penpot/penpot-mcp) (escucha en `http://localhost:4401/mcp`) con el plugin de Penpot abierto.
+   - `posthog-readonly` (desactivado): servidor remoto oficial `https://mcp-eu.posthog.com/mcp`; actívalo al lanzar a producción con una Personal API Key **solo con scopes `:read`** en `POSTHOG_READONLY_PERSONAL_API_KEY`.
 3. **Activar/desactivar servidores del proyecto:** edita `.claude/settings.local.json` (no se versiona) moviendo el nombre entre `enabledMcpjsonServers` y `disabledMcpjsonServers`, y reinicia Claude Code. Revisa el estado con `/mcp`.
 4. Alternativa a Playwright MCP: **Claude in Chrome** (`/chrome`).
 

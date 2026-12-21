@@ -14,7 +14,7 @@ Suite personal de ingeniería de software **AI-First** para **Claude Code** en *
 ## Estructura del Repositorio Maestro
 - `global/`: Constitución global (`CLAUDE.md` → `~/.claude/CLAUDE.md`) y MCPs de ámbito usuario (`mcp.user.json`).
 - `rules/`: 7 reglas con formato `.claude/rules/` (1 siempre activa + 6 cargadas por `paths:`).
-- `skills/`: 18 skills de Claude Code en 7 fases. Cada skill es autocontenido: `SKILL.md` + `references/` (detalle bajo demanda), `assets/` (plantillas de docs) y `scripts/` (PowerShell determinista, invocado vía `${CLAUDE_SKILL_DIR}`).
+- `skills/`: 19 skills de Claude Code en 7 fases. Cada skill es autocontenido: `SKILL.md` + `references/` (detalle bajo demanda), `assets/` (plantillas de docs) y `scripts/` (PowerShell determinista, invocado vía `${CLAUDE_SKILL_DIR}`).
 - `templates/`: Plantillas de proyecto (`project-AGENTS`, `project-CLAUDE`, `.mcp.json`, `.claude/settings.json` con permisos, `.claude/settings.local.json`), CI/CD, Docker y `lefthook.yml`.
 - `scripts/`: Scripts PowerShell (`sync-global.ps1`, `init-project.ps1`, `audit-suite.ps1`).
 - `INSTALL_AND_SMOKE_TEST.md`: Guía de instalación en Windows y verificación E2E en Claude Code.
@@ -23,7 +23,7 @@ Suite personal de ingeniería de software **AI-First** para **Claude Code** en *
 | Skill | Campos clave |
 | :--- | :--- |
 | Fases de razonamiento profundo (`idea-forge`, `market-scout`, `prd-architect`, `story-refiner`, `task-decomposer`, `ux-system`, `arch-blueprint`, `db-modeler`, `systematic-debug`) | `model: opus` |
-| Mecánicos (`web-assets`, `qa-verifier`, `session-handoff`) | `model: sonnet` |
+| Mecánicos (`project-scaffold`, `web-assets`, `qa-verifier`, `session-handoff`) | `model: sonnet` |
 | Mixtos (`api-builder`, `ui-builder`, `ship-release`) | heredan el modelo de la sesión |
 | `code-auditor` | `context: fork` (subagente aislado, sin sesgo de la sesión implementadora) + `disallowed-tools` de escritura |
 | `sec-shield`, `prod-triage` | `disallowed-tools: Edit, Write, NotebookEdit` (solo lectura) |

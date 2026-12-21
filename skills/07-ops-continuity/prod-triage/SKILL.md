@@ -8,7 +8,7 @@ disallowed-tools: "Edit, Write, NotebookEdit"
 # Prod Triage — Observabilidad PostHog (Solo Lectura) a Issue + Test
 
 - **Modelo:** `Claude Opus` (fijado con `model: opus` en el frontmatter).
-- **Modo operativo:** **ESTRICTAMENTE SOLO LECTURA en producción.** Consulta PostHog MCP (con `POSTHOG_READ_ONLY: "true"`) y el código local. **Prohibido** editar código de producción, modificar *feature flags*, alterar reglas de agrupación o borrar eventos durante el triaje.
+- **Modo operativo:** **ESTRICTAMENTE SOLO LECTURA en producción.** Consulta PostHog MCP (con una personal API key solo con scopes `:read`) y el código local. **Prohibido** editar código de producción, modificar *feature flags*, alterar reglas de agrupación o borrar eventos durante el triaje.
 - **Dependencias:** `PostHog MCP` (solo lectura, en `.mcp.json`), `codebase-memory-mcp`, `git`, `gh` CLI (opcional para abrir Issues tras confirmación).
 - **Referencia bajo demanda:** Leer [`references/posthog-triage-protocol.md`](references/posthog-triage-protocol.md) para clasificar severidad (`P0`–`P3`), auditar *ingestion warnings* y formatear el Issue de incidente.
 

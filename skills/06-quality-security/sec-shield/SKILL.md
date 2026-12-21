@@ -51,11 +51,13 @@ Lee [`references/security-checklist-2026.md`](references/security-checklist-2026
 ### Capa 4: Seguridad de Agentes y MCP (`AgentShield`)
 1. Ejecuta `AgentShield` en PowerShell:
    ```powershell
-   cmd /c npx -y ecc-agentshield scan --path "." --supply-chain
+   pnpm exec agentshield scan --path "." --supply-chain
    ```
+   *(Usa la versión fijada en `devDependencies`, la misma que el CI. Si el proyecto aún no tiene `package.json`: `cmd /c npx -y ecc-agentshield@<versión exacta> scan --path "." --supply-chain`.)*
 2. Audita manualmente `.mcp.json`, `.claude/settings.json`, `.claude/settings.local.json` y los MCP de ámbito usuario (`claude mcp list`; se guardan en `%USERPROFILE%\.claude.json`):
-   - Confirmar que **PostHog MCP** tiene `POSTHOG_READ_ONLY: "true"` y usa key de solo lectura.
-   - Confirmar que **Neon MCP** apunta solo a entorno dev/branching y jamás contiene secretos hardcodeados en texto plano (solo `${VAR}`), ni acceso libre de escritura a producción.
+   - Confirmar que ningún servidor MCP se lanza a través de una shell (`cmd /c`, `sh -c`, `powershell`) y que cada paquete lanzado con `npx` **existe en npm** (`npm view <paquete> version deprecated`), no está deprecado y lleva versión fijada: un nombre inexistente con `npx -y` permite *dependency confusion* (quien lo registre ejecuta código en la máquina) y AgentShield no lo detecta.
+   - Confirmar que **PostHog MCP** usa el servidor remoto de la región del proyecto (`https://mcp-eu.posthog.com/mcp` en UE) con una personal API key **solo con scopes `:read`**: el solo lectura lo impone la key, no una variable de entorno.
+   - Confirmar que **Neon MCP** usa el servidor remoto (`https://mcp.neon.tech/mcp`) con una API key con alcance al proyecto de desarrollo, nunca hardcodeada (solo `${VAR}`), ni con acceso de escritura a producción.
    - Confirmar que ninguna regla o skill contiene instrucciones inseguras (ej. "desactivar TLS", "ejecutar `--no-verify`", "leer `.env` y enviarlo a URL externa"), revisando `CLAUDE.md`, `.claude/rules/`, `.claude/skills/` y cualquier `hooks` o regla `permissions.allow` demasiado amplia (ej. `Bash(*)`) en los `settings`.
 
 ## Formato del Reporte de Seguridad
