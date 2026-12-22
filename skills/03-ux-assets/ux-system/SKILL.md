@@ -30,6 +30,7 @@ Documenta con diagramas Mermaid cada flujo principal del MVP cubriendo obligator
 ### Paso 2.5: Exploración de direcciones visuales con contenido real (Gate humano)
 Antes de fijar tokens, el usuario debe **ver** opciones, no leer descripciones (especialmente si no revisa archivos en el IDE o Penpot no está conectado):
 1. Genera `docs/02-ux/explorations/visual-directions.html`: un único archivo HTML autocontenido con **2 a 3 direcciones visuales claramente distintas**, cada una renderizando el mismo fragmento representativo (hero + una sección clave + el componente diferencial del producto) con **contenido real del dominio** (nunca *Lorem Ipsum* ni métricas inventadas: usa marcadores explícitos tipo `NN (valor real en build)`).
+   Para el criterio estético (evitar los defaults de diseño generado y elegir con intención paleta, tipografía y layout), sigue el skill `frontend-design`. Si ya hay un `DESIGN.md` aprobado y no se pidió un rediseño, ese documento es el brief y manda.
 2. Cada dirección incluye nombre, concepto en una línea, **por qué encaja con el ICP** y **riesgo principal**. Al menos una debe romper deliberadamente el cliché visual del nicho.
 3. Ábrelo en el navegador del usuario (`Start-Process` en Windows) y presenta una tabla comparativa con tu recomendación razonada. Se admiten híbridos ("A con el hero de C").
 4. **No avances al Paso 3 sin una elección explícita.** Registra en `DESIGN.md` la dirección elegida, la fecha y la ruta de la exploración. El archivo se versiona como evidencia del proceso de diseño.
