@@ -62,6 +62,12 @@ Verifica obligatoriamente:
 ### Paso 4: Subida de Source Maps a PostHog (Para `/prod-triage`)
 Verifica que el pipeline de build o despliegue suba los *source maps* asociados al SHA de release (`git rev-parse --short HEAD`) hacia PostHog Error Tracking, para evitar trazas minificadas ilegibles en producción.
 
+**Analítica realmente activa (primer release con PostHog):** no des por hecho que la cuenta existe porque el código ya integra PostHog.
+1. Confirma con el owner que el proyecto de PostHog existe en la región que espera el código (UE: `https://eu.i.posthog.com`).
+2. Las variables `NEXT_PUBLIC_*` se incrustan **al compilar**: cargarlas en el hosting no cambia nada hasta el siguiente build y deploy. Comprueba en el JavaScript publicado que la clave `phc_` está presente, sin imprimirla entera.
+3. Con `cookieless_mode` en el SDK, PostHog **descarta** los eventos si el proyecto no tiene activado *Settings → Project → Web analytics → Enable cookieless tracking*. Viene apagado y PostHog nunca lo activa solo.
+4. Prueba desde un navegador sin bloqueador de anuncios ni Do Not Track. Los eventos pueden tardar unos minutos en aparecer: refresca antes de diagnosticar uno como perdido.
+
 ### Paso 5: Confirmación Humana y Ejecución del Deploy
 Presenta el resumen compacto del release:
 - Commit SHA + resumen de cambios.
