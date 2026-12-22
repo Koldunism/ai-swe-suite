@@ -6,6 +6,8 @@
 - `retries: process.env.CI ? 2 : 0` (en local `0` para detectar flakiness de inmediato; en CI `2` para absorber micro-variaciones de red).
 - `trace: 'on-first-retry'` y `screenshot: 'only-on-failure'`.
 - `webServer`: arranca el build o dev server determinista apuntando a la base de pruebas local (nunca producción).
+- **Servidor viejo reutilizado:** con `reuseExistingServer: !process.env.CI`, si ya hay algo escuchando en el puerto (p. ej. un `next start` huérfano que dejó un `pnpm start` en segundo plano al detenerlo: el wrapper muere y el proceso hijo no), Playwright **no compila** y prueba el build anterior sin avisar. Antes de correr E2E tras un cambio de código, comprueba que el puerto está libre (Windows: `Get-NetTCPConnection -LocalPort <puerto> -State Listen`) y detén solo el proceso que lanzaste tú. Señal de alarma: una corrida que incluye `next build` y termina en segundos.
+- **Ver el rojo antes del fix también en E2E:** si el test de regresión pasa contra un build que no debería tenerlo, el servidor no es el que crees.
 
 ## 2. Jerarquía Obligatoria de Locators (De Mejor a Último Recurso)
 1. `page.getByRole('button', { name: 'Crear proyecto' })` — valida accesibilidad y semántica ARIA simultáneamente.
