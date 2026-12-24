@@ -13,10 +13,11 @@ Suite personal de ingeniería de software **AI-First** para **Claude Code** en *
 
 ## Estructura del Repositorio Maestro
 - `global/`: Constitución global (`CLAUDE.md` → `~/.claude/CLAUDE.md`) y MCPs de ámbito usuario (`mcp.user.json`).
-- `rules/`: 7 reglas con formato `.claude/rules/` (1 siempre activa + 6 cargadas por `paths:`).
-- `skills/`: 21 skills de Claude Code en 7 fases: 20 propios y `frontend-design`, copiado sin cambios de [`anthropics/skills`](https://github.com/anthropics/skills) (Apache 2.0, ver su `NOTICE.md`). Cada skill es autocontenido: `SKILL.md` + `references/` (detalle bajo demanda), `assets/` (plantillas de docs) y `scripts/` (PowerShell o Node deterministas, invocados vía `${CLAUDE_SKILL_DIR}`).
+- `rules/`: 8 reglas con formato `.claude/rules/` (1 siempre activa + 7 cargadas por `paths:`).
+- `skills/`: 21 skills de Claude Code en 7 fases: 20 propios y `frontend-design`, copiado sin cambios de [`anthropics/skills`](https://github.com/anthropics/skills) (Apache 2.0, ver su `NOTICE.md`). Cada skill contiene: `SKILL.md` + `references/` (detalle bajo demanda), `assets/` (plantillas de docs) y `scripts/` (PowerShell o Node deterministas, invocados vía `${CLAUDE_SKILL_DIR}`). Algunos usan archivos de `qa-verifier` y `sec-shield`: instálalos juntos.
 - `templates/`: Plantillas de proyecto (`project-AGENTS`, `project-CLAUDE`, `.mcp.json`, `.claude/settings.json` con permisos, `.claude/settings.local.json`), CI/CD, Docker y `lefthook.yml`.
 - `scripts/`: Scripts PowerShell (`sync-global.ps1`, `init-project.ps1`, `audit-suite.ps1`).
+- `tests/`: Tests de los scripts que deciden las compuertas: `node --test tests/` (descarga Vitest a una carpeta temporal).
 - `INSTALL_AND_SMOKE_TEST.md`: Guía de instalación en Windows y verificación E2E en Claude Code.
 
 ## Frontmatter de los skills (Claude Code)

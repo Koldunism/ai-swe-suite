@@ -188,6 +188,11 @@ foreach ($SF in $SkillFiles) {
         $LinkPath = Join-Path $SF.Directory.FullName ($M.Groups[1].Value -replace '/', '\')
         if (-not (Test-Path $LinkPath)) { Write-Err "$Dir`: enlace roto -> $($M.Groups[1].Value)" }
     }
+    # Rutas a otro skill (../skill/archivo): en la suite estan agrupados por fase; en un proyecto, al mismo nivel
+    foreach ($M in [regex]::Matches($Raw, '\.\./([a-z0-9-]+)/((?:references|assets|scripts)/[A-Za-z0-9_./-]*[A-Za-z0-9])')) {
+        $Target = $SkillFiles | Where-Object { $_.Directory.Name -eq $M.Groups[1].Value } | Select-Object -First 1
+        if (-not $Target -or -not (Test-Path (Join-Path $Target.Directory.FullName $M.Groups[2].Value))) { Write-Err "$Dir`: ruta rota a otro skill -> $($M.Value)" }
+    }
     if ($Raw -match $LegacyPattern) { Write-Err "$Dir`: contiene referencias heredadas (.agents/, Antigravity, Gemini, mcp_config.json)" }
     foreach ($Extra in @(Get-ChildItem -Path $SF.Directory.FullName -Recurse -File | Where-Object { $_.Name -ne "SKILL.md" })) {
         $ExtraRaw = Get-Content -Path $Extra.FullName -Raw -Encoding UTF8

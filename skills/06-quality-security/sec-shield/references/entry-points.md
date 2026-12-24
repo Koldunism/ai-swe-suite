@@ -12,9 +12,9 @@ git ls-files --cached --others --exclude-standard | Select-String '(^|/)(route|m
 # Server Actions: cada función exportada de estos archivos es una puerta, no el archivo
 git grep --untracked -nE '^\s*.use server.'
 # NestJS: HTTP, mensajes, WebSocket y tareas programadas
-git grep --untracked -nE '@(Get|Post|Put|Patch|Delete|All|Sse|MessagePattern|EventPattern|SubscribeMessage|Cron|Interval)\('
+git grep --untracked -nE '@(Get|Post|Put|Patch|Delete|Head|Options|All|Sse|MessagePattern|EventPattern|OnEvent|SubscribeMessage|Cron|Interval|Timeout)\('
 # Páginas que leen datos privados o por identificador
-git ls-files --cached --others --exclude-standard | Select-String '(^|/)app/.*page\.(tsx|jsx)$'
+git ls-files --cached --others --exclude-standard | Select-String '(^|/)app/(.*/)?page\.(tsx|ts|jsx|js|mdx)$'
 # Tareas programadas, rewrites y disparadores fuera del código
 git grep --untracked -nE 'crons|rewrites|schedule:|repository_dispatch|pull_request_target' -- '*.json' '*.toml' '*.yml' '*.yaml' 'next.config.*'
 ```

@@ -84,7 +84,7 @@ Luego audita la suite:
 
 Debes ver:
 - Memoria siempre cargada muy por debajo de 6,000 tokens (`[SALUDABLE]`).
-- 7 reglas en `[OK]` (1 siempre activa + 6 por `paths:`).
+- 8 reglas en `[OK]` (1 siempre activa + 7 por `paths:`).
 - Los **21 `SKILL.md`** en `[OK]` (frontmatter válido, `name` == carpeta, enlaces locales existentes, sin referencias heredadas).
 - Informe de `AgentShield` revisado. Devuelve exit code distinto de 0 ante cualquier hallazgo, y `audit-suite` lo muestra como advertencia. Revisa los CRITICAL/HIGH: los de tipo *Missing prompt defense* son heurísticos (buscan frases en inglés y marcan cada regla por separado), y las defensas reales están en la sección 5 de `global/CLAUDE.md`.
 
@@ -163,7 +163,7 @@ claude
 | 7. Deploy & Prod | `/ship-release` (solo manual) → `/prod-triage` | Sesión / `Opus` | Tras confirmar smoke test post-deploy |
 
 ### Cómo propagar mejoras de la suite a tus proyectos
-Edita reglas y skills **siempre en `C:\dev\ai-swe-suite`**, corre `.\scripts\audit-suite.ps1` y propaga con:
+Edita reglas y skills **siempre en `C:\dev\ai-swe-suite`**, corre `.\scripts\audit-suite.ps1` (y `node --test tests/` si tocaste los scripts de `qa-verifier`) y propaga con:
 ```powershell
 .\scripts\init-project.ps1 -TargetPath "C:\dev\mi-producto" -RefreshSuiteOnly
 ```

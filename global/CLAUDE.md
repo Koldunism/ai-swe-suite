@@ -20,7 +20,7 @@
 5. **Ruteo de modelos Claude:**
    - **Claude Opus:** Descubrimiento, arquitectura, seguridad, migraciones DB, debugging profundo, auditoría de código y lógica de dominio compleja.
    - **Claude Sonnet:** Tareas atómicas acotadas, CRUD estándar, vistas UI sobre `DESIGN.md`, assets, QA mecánico y `session-handoff`.
-   - Los skills de la suite fijan `model:` en su frontmatter cuando la fase lo determina; los mixtos (`/api-builder`, `/ui-builder`, `/ship-release`) heredan el modelo de la sesión y se ajustan con `/model` según la etiqueta `[Opus]`/`[Sonnet]` de la tarea.
+   - Los skills de la suite fijan `model:` en su frontmatter cuando la fase lo determina; los mixtos (`/api-builder`, `/ui-builder`, `/open-pr`, `/ship-release`) heredan el modelo de la sesión y se ajustan con `/model` según la etiqueta `[Opus]`/`[Sonnet]` de la tarea.
 6. **Skills y reglas de la suite:** Los flujos de trabajo viven como skills en `.claude/skills/` (invocables con `/<skill>`) y las reglas contextuales en `.claude/rules/` (cargadas por `paths:`). Ante una tarea que encaja con un skill, úsalo en lugar de improvisar el proceso.
 
 ## 4. Compuerta de Verificación (Verification-Before-Completion)
