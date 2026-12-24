@@ -31,6 +31,11 @@ argument-hint: "[T-XX]"
    - `application/`: Caso de uso que valida permisos/propiedad, coordina el dominio y llama a puertos.
    - `infrastructure/`: Repositorio Drizzle/Mongo + controlador NestJS o Server Action/Route Handler de Next.js.
 3. **REFACTOR:** Limpia duplicación sin cambiar contratos ni romper tests.
+4. **COMPROBAR LOS TESTS** (obligatorio si la regla decide dinero, permisos, fechas, estados o cantidades): rompe a propósito cada regla y cada límite y confirma que algún test falla. El script no modifica el repositorio; el formato del JSON está en su cabecera:
+   ```powershell
+   node "${CLAUDE_SKILL_DIR}/../qa-verifier/scripts/mutants.mjs" "<carpeta-temporal>/mutants.json"
+   ```
+   Una rotura que sobrevive es un caso de test que falta: añádelo antes de seguir.
 
 ### Paso 3: Controles Obligatorios según Perfil
 - **Si es Next.js (Perfil MVP — Server Actions / Route Handlers):**

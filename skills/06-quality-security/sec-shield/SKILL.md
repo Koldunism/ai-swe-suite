@@ -78,6 +78,11 @@ Lee [`references/security-checklist-2026.md`](references/security-checklist-2026
 1. **`[CRÍTICO]` — Título (`archivo:línea`):** Descripción del vector + remediación exacta.
 ```
 
+Con estado `SEGURO PARA DEPLOY`, registra qué código se aprobó (`/ship-release` lo comprueba):
+```powershell
+node "${CLAUDE_SKILL_DIR}/../qa-verifier/scripts/approvals.mjs" save security
+```
+
 ## Tabla Anti-Racionalización
 
 | Excusa común | Realidad / Regla obligatoria |

@@ -26,7 +26,11 @@ node -v
 ```
 Verifica obligatoriamente:
 1. Árbol de trabajo limpio (cero cambios sin commitear) y rama sincronizada con `origin/main` (o rama de release aprobada).
-2. Confirmación de que `/qa-verifier`, `/code-auditor` y `/sec-shield` pasaron en verde para el commit actual (`git rev-parse --short HEAD`).
+2. `/qa-verifier`, `/code-auditor` y `/sec-shield` aprobaron **este mismo código**, no una versión anterior:
+   ```powershell
+   node "${CLAUDE_SKILL_DIR}/../qa-verifier/scripts/approvals.mjs" check qa audit security
+   ```
+   Con salida distinta de 0, **detente** y muestra qué falta o qué archivos cambiaron: se repite la compuerta afectada. El registro es local a este clon; si las compuertas corrieron en otra máquina, repítelas aquí. Solo el usuario puede decidir seguir sin una aprobación, y queda escrito en el Resumen de Release.
 3. **Paridad de variables de entorno:** Compara `.env.example` y `env.ts` contra la lista de variables requeridas en Cloudflare / Railway. Confirma que **ningún secreto** usa prefijo `NEXT_PUBLIC_` y que `BETTER_AUTH_URL` / `trustedOrigins` apuntan al dominio real de producción.
 4. **Control de Runtime:** Confirmar Node 22+ LTS en `package.json`, CI y `Dockerfile` (prohibido Node 20 EOL).
 

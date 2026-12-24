@@ -87,6 +87,9 @@ Clasifica cada hallazgo con severidad estricta (solo reporta hallazgos reales co
 ...
 ```
 
+Si el veredicto no es `CAMBIOS REQUERIDOS`, termina con esta línea para que la sesión principal registre qué código se aprobó (este skill no escribe en disco):
+`Registrar aprobación: node .claude/skills/qa-verifier/scripts/approvals.mjs save audit`
+
 ## Tabla Anti-Racionalización
 
 | Excusa común | Realidad / Regla obligatoria |

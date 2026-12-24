@@ -1,19 +1,26 @@
 ---
 name: qa-verifier
-description: "Usar antes de abrir un Pull Request o cerrar una historia/épica para ejecutar la compuerta completa de calidad: análisis estático, Vitest, build de producción, tests E2E Playwright anti-flakiness (aislando salidas con context-mode), paridad local con los pasos deterministas del CI (checks de publicación, secretos en el historial, SAST) y verificación exploratoria en un navegador real (Playwright MCP o Claude in Chrome)."
+description: "Usar antes de abrir un Pull Request o cerrar una historia/épica para comprobar, criterio por criterio y con evidencia ejecutada, que se cumple la historia, y pasar la compuerta completa de calidad: análisis estático, Vitest, build de producción, tests E2E Playwright anti-flakiness (aislando salidas con context-mode), paridad local con los pasos deterministas del CI (checks de publicación, secretos en el historial, SAST) y verificación exploratoria en un navegador real (Playwright MCP o Claude in Chrome). Corre en un subagente aislado de la sesión que implementó."
+argument-hint: "[US-XX o ruta de la historia] [rama base]"
 model: sonnet
+context: fork
+agent: general-purpose
+background: false
 ---
 
 # QA Verifier — Pirámide de Testing, Playwright Anti-Flakiness y Gate Pre-PR
 
 - **Modelo:** `Claude Sonnet` (fijado con `model: sonnet`; ejecución mecánica de compuertas y redacción de specs E2E estándar). Si descubre un fallo no trivial de lógica o concurrencia, **no parchear a ciegas**: derivar a `/systematic-debug` con `Claude Opus`.
+- **Entorno:** **subagente con contexto aislado** (`context: fork`): quien implementó no certifica su propio trabajo. `background: false` conserva las herramientas del navegador. No puedes preguntar al usuario: las dudas van en el reporte.
+- **Alcance solicitado:** `$ARGUMENTS` (si está vacío, dedúcelo de la rama y sus commits, y decláralo en el reporte).
+- **Escritura:** solo specs E2E que falten y archivos temporales fuera del repositorio. **Prohibido** tocar código de producción o debilitar un test: eso se reporta como defecto.
 - **Dependencias:** `context-mode` (obligatorio para capturar salidas extensas de Vitest, `next build` y Playwright sin inundar la ventana de contexto), **navegador real** (`Playwright MCP` o Claude in Chrome `/chrome`), `pnpm`, `Biome`, `Vitest`, `Playwright CLI`.
 - **Referencia bajo demanda:** Leer [`references/playwright-and-qa-matrix.md`](references/playwright-and-qa-matrix.md) antes de escribir o corregir tests E2E en Playwright o configurar `playwright.config.ts`.
 
 ## Ley de Hierro
-**PROHIBIDO dar un PR o historia por "verificada" asumiendo que un chequeo implica otro.** Un linter verde no prueba que TypeScript compile; TypeScript verde no prueba que el build de producción pase; los tests unitarios verdes no prueban que el flujo funcione en el navegador real. Cada compuerta debe ejecutarse en el mismo turno y retornar `exit code 0` real.
+**PROHIBIDO dar un PR o historia por "verificada" asumiendo que un chequeo implica otro.** Un linter verde no prueba que TypeScript compile; TypeScript verde no prueba que el build de producción pase; los tests unitarios verdes no prueban que el flujo funcione en el navegador real. Cada compuerta debe ejecutarse en el mismo turno y retornar `exit code 0` real. **Y todas las compuertas verdes no prueban que se cumplió la historia:** eso se demuestra criterio por criterio (Paso 8). No confíes en resúmenes, casillas marcadas ni nombres de tests: compruébalo.
 
-## Protocolo de Ejecución (7 Compuertas Secuenciales)
+## Protocolo de Ejecución (8 Pasos Secuenciales)
 
 ### Paso 1: Alcance de la verificación
 1. Identifica la rama actual y los archivos afectados en PowerShell:
@@ -21,7 +28,8 @@ model: sonnet
    git status --short
    git diff --stat main...HEAD
    ```
-2. Lee los criterios *Given-When-Then* y los 6 bordes de la historia correspondiente en `docs/04-specs/stories/` para saber exactamente qué comportamientos son obligatorios de probar.
+2. Lee la historia en `docs/04-specs/stories/` y haz la **lista de lo prometido**: una fila por criterio (`CA-n`), por cada uno de los 6 bordes (`B1`–`B6`) y por cada mensaje exacto. Si un criterio nombra varias acciones ("crear, editar o borrar"), cada una es una fila: ahí se esconden los olvidos. Si la historia no numera, numera en orden y decláralo.
+3. **Manda la historia**, no el plan ni los tests: pueden haberla entendido mal. Si es ambigua, no elijas: anota las dos lecturas y qué hace hoy el código. Si no hay historia, verifica contra lo que dicen los commits y decláralo.
 
 ### Paso 2: Compuerta Estática (Lint, Formato y Tipos)
 Ejecuta en PowerShell (canalizando a `context-mode` si se esperan muchos errores):
@@ -41,6 +49,11 @@ pnpm test
   - Fallos de validación Zod.
   - Escenarios anti-IDOR (`401`/`403`/`404`).
   - Integración contra PostgreSQL/Mongo real en Docker cuando la historia toque persistencia o migraciones.
+- **¿Los tests detectan errores?** Obligatorio para reglas de dinero, permisos, fechas, estados o cantidades: rompe a propósito la línea que cumple cada regla y comprueba que algún test falla. Escribe la lista de roturas en una carpeta temporal y ejecuta desde el paquete con la configuración de Vitest (formato al inicio de [`scripts/mutants.mjs`](scripts/mutants.mjs); no modifica el repositorio):
+  ```powershell
+  node "${CLAUDE_SKILL_DIR}/scripts/mutants.mjs" "<carpeta-temporal>/mutants.json"
+  ```
+  Una rotura por regla y por límite (`>=` por `>`, quitar una condición, omitir el filtro de propietario). Si una **sobrevive**, ese criterio no tiene test aunque exista uno con su nombre. Si es **inválida**, reescríbela: no demuestra nada.
 
 ### Paso 4: Compuerta de Build de Producción
 Ejecuta el build real (descubre fallos de Server/Client boundaries, imports de servidor en cliente, rutas dinámicas y variables de entorno que `tsc` no siempre detecta):
@@ -81,12 +94,31 @@ Abre la app en `http://localhost:3000` (o puerto del proyecto) en el navegador (
 2. **Consola y Red:** **0 errores en consola** (especialmente *React hydration mismatches*), **0 peticiones 4xx/5xx inesperadas** en Network.
 3. **Teclado y estados:** Recorre el formulario/flujo principal usando solo `Tab`, `Enter` y `Escape`; comprueba estado vacío, estado de error de validación y deshabilitación contra doble clic al enviar. Al cerrar un modal, *sheet* o menú con `Escape`, el foco debe volver a un control visible (si el botón que lo abrió ya no existe, el navegador lo deja en `body`); si falla, agrega un E2E de regresión con `toBeFocused()`.
 
+### Paso 8: Evidencia por criterio y dictamen
+Completa cada fila de la lista del Paso 1 con la evidencia más fuerte disponible:
+1. **Ejecutado:** corriste el caso con los datos de la historia (navegador, petición o script) y viste el resultado.
+2. **Test que protege:** leíste el test y comprobaste que falla al romper el código (Paso 3).
+3. **Leído:** solo seguiste el código. **No alcanza** para "Cumple": el resultado es "Sin comprobar".
+
+Busca también lo que **falta**: una acción de la lista que no usa la regla nueva, el servidor cuando la pantalla no envía lo esperado, los datos que ya existían y al menos un caso que **no** debía cambiar. Un fallo que ya ocurre en la rama base se informa aparte y no se atribuye al cambio.
+
+**Dictamen:**
+- **BLOQUEADO:** una compuerta en rojo, algo prometido que falta o difiere, o un criterio automatizable sin un test que lo proteja en código que este cambio escribió o modificó.
+- **APTO CON PENDIENTES:** todo lo ejecutable está bien y queda algo que solo puede comprobar una persona, con sus pasos.
+- **APTO:** cada fila tiene evidencia "Ejecutado" o "Test que protege".
+
+Si no es BLOQUEADO, registra como último paso qué código aprobaste (cualquier cambio posterior invalida la aprobación):
+```powershell
+node "${CLAUDE_SKILL_DIR}/scripts/approvals.mjs" save qa
+```
+
 ## Formato del Reporte QA Obligatorio
 
 ```markdown
 ## Reporte QA — Rama `<nombre-rama>`
 - **Historia / Tareas verificadas:** `US-XX` / `T-01..T-05`
-- **Veredicto:** APTO PARA AUDITORÍA (`/code-auditor`) | BLOQUEADO
+- **Veredicto:** APTO | APTO CON PENDIENTES | BLOQUEADO
+- **En breve:** qué funciona, qué no y qué hay que hacer, en 3 líneas sin jerga.
 
 | Compuerta | Comando | Resultado | Evidencia / Notas |
 | :--- | :--- | :--- | :--- |
@@ -97,6 +129,21 @@ Abre la app en `http://localhost:3000` (o puerto del proyecto) en el navegador (
 | E2E Playwright | `pnpm test:e2e` | PASS / FAIL / N/A | |
 | Paridad CI | pasos deterministas de `.github/workflows/` | PASS / FAIL | Lista de pasos corridos y omitidos (con motivo) |
 | Navegador real | 375px + 1440px | PASS / FAIL | Consola: 0 err · Red: 0 err |
+
+### Cumplimiento de la historia
+| ID | Qué promete | Evidencia | Resultado |
+| :--- | :--- | :--- | :--- |
+| CA-1 | | Ejecutado / Test que protege / Leído: comando o `archivo:línea` y qué devolvió | Cumple / No cumple / Sin comprobar |
+
+### Roturas probadas
+| Regla | Rotura | ¿Detectada? |
+| :--- | :--- | :--- |
+
+### Para probar a mano
+1. [Entorno, paso exacto y resultado esperado, o "Nada"]
+
+### Dudas y fallos anteriores al cambio
+- [O "Ninguno"]
 
 ### Fallos Reproducibles (si los hay)
 1. **[Archivo / Ruta]:** Pasos exactos, error real y siguiente acción (`/systematic-debug`).
@@ -109,12 +156,14 @@ Abre la app en `http://localhost:3000` (o puerto del proyecto) en el navegador (
 | "Solo cambié un texto en un componente, no hace falta correr `pnpm build`." | Cambios triviales rompen imports de Server/Client Components o linting con frecuencia. Correr la compuerta completa. |
 | "El test de Playwright falla a veces por timing, le pongo `waitForTimeout(1500)`." | `waitForTimeout` introduce flakiness estructural y oculta race conditions reales de UI. Usa aserciones *web-first* o espera respuesta de red/DOM real. |
 | "Mockeo mi propio endpoint `/api/orders` en E2E para que corra más rápido." | Si mockeas tu backend en E2E, solo estás haciendo un test unitario lento. El E2E existe para probar el contrato real frontend ↔ backend ↔ DB. |
+| "Hay un test que se llama igual que el criterio, lo doy por cubierto." | El nombre no prueba nada. Rompe la regla con `mutants.mjs`: si el test sigue verde, el criterio está sin cubrir. |
+| "Leí el código y se ve correcto." | Leer no es verificar. Ejecuta el caso o márcalo "Sin comprobar". |
 | "Un test falló pero seguro es basura del entorno; pongo APTO con nota." | Prohibido aprobar con fallos rojos. Investiga y demuestra causa o marca `BLOQUEADO`. |
 | "Lint, tests, build y E2E pasan en local; el resto lo ve el CI." | El CI también bloquea por checks de publicación, secretos en el historial y SAST. Un fallo ahí cuesta un ciclo de CI y, si es un secreto ya pusheado, no se borra con otro commit. Corre la paridad (Paso 6) antes del push. |
 
 ## Stop Conditions
-- **Éxito:** Todas las compuertas aplicables en `exit code 0` (paridad con el CI incluida), 0 errores en el navegador real y reporte QA emitido. Recomendar ejecutar `/code-auditor` (corre en un subagente con contexto aislado).
+- **Éxito:** Todas las compuertas aplicables en `exit code 0` (paridad con el CI incluida), 0 errores en el navegador real, reporte QA completo y aprobación registrada. Recomendar ejecutar `/code-auditor` (corre en un subagente con contexto aislado).
 - **Fallo de test o build:** No encadenar más de 2 ajustes triviales de spec; si el fallo apunta a código de producción, detener y derivar a `/systematic-debug`.
 
 ## Verification-Before-Completion Gate
-Verifica que cada fila de la tabla del Reporte QA refleje comandos realmente ejecutados en este turno con su conteo real de tests y código de salida exacto.
+Verifica que (1) cada compuerta refleje comandos realmente ejecutados en este turno con su conteo real de tests y código de salida exacto, (2) cada promesa de la historia tenga su fila, sin ninguna marcada "Cumple" solo por lectura, y (3) `git status --short` no muestre cambios tuyos fuera de specs E2E.
