@@ -49,11 +49,11 @@ pnpm test
   - Fallos de validación Zod.
   - Escenarios anti-IDOR (`401`/`403`/`404`).
   - Integración contra PostgreSQL/Mongo real en Docker cuando la historia toque persistencia o migraciones.
-- **¿Los tests detectan errores?** Obligatorio para reglas de dinero, permisos, fechas, estados o cantidades: rompe a propósito la línea que cumple cada regla y comprueba que algún test falla. Escribe la lista de roturas en una carpeta temporal y ejecuta desde el paquete con la configuración de Vitest (formato al inicio de [`scripts/mutants.mjs`](scripts/mutants.mjs); no modifica el repositorio):
+- **¿Los tests detectan errores?** Obligatorio para las **reglas críticas** de la historia (dinero, permisos, fechas, estados o cantidades): rompe a propósito la línea que cumple cada regla y comprueba que algún test falla. Escribe la lista de roturas en una carpeta temporal y ejecuta desde el paquete con la configuración de Vitest (formato al inicio de [`scripts/mutants.mjs`](scripts/mutants.mjs); no modifica el repositorio):
   ```powershell
   node "${CLAUDE_SKILL_DIR}/scripts/mutants.mjs" "<carpeta-temporal>/mutants.json"
   ```
-  Una rotura por regla y por límite (`>=` por `>`, quitar una condición, omitir el filtro de propietario). Si una **sobrevive**, ese criterio no tiene test aunque exista uno con su nombre. Si es **inválida**, reescríbela: no demuestra nada.
+  **Una** rotura por regla crítica y por límite (`>=` por `>`, quitar una condición, omitir el filtro de propietario). No busques más allá: estilos, textos y roturas equivalentes o redundantes con otra regla no se prueban. Si una **sobrevive**, ese criterio no tiene test aunque exista uno con su nombre. Si es **inválida**, reescríbela: no demuestra nada.
 
 ### Paso 4: Compuerta de Build de Producción
 Ejecuta el build real (descubre fallos de Server/Client boundaries, imports de servidor en cliente, rutas dinámicas y variables de entorno que `tsc` no siempre detecta):
@@ -89,7 +89,7 @@ Los pasos 2–5 no cubren todo lo que el CI bloquea. Antes del push, corre en lo
 4. Los falsos positivos se corrigen en el dato (IPs de documentación RFC 5737 cortas como `192.0.2.x`, valores construidos) antes que con excepciones; una excepción lleva motivo y alcance mínimo (archivo + regla, nunca un directorio entero sin justificar).
 
 ### Paso 7: Verificación Exploratoria en Navegador Real
-Abre la app en `http://localhost:3000` (o puerto del proyecto) en el navegador (Playwright MCP con `browser_resize` para cada viewport, o Claude in Chrome) y valida:
+Abre la app en `http://localhost:3000` (o puerto del proyecto) en el navegador (Playwright MCP con `browser_resize` para cada viewport, o Claude in Chrome) y valida (si Chrome no permite cambiar el tamaño de la ventana, comprueba los viewports con Playwright y decláralo):
 1. **Responsive real:** Viewport Mobile (`375×812`) y Desktop (`1440×900`) — cero overflow horizontal, cero textos cortados ilegibles, botones primarios >= `44×44px` en móvil.
 2. **Consola y Red:** **0 errores en consola** (especialmente *React hydration mismatches*), **0 peticiones 4xx/5xx inesperadas** en Network.
 3. **Teclado y estados:** Recorre el formulario/flujo principal usando solo `Tab`, `Enter` y `Escape`; comprueba estado vacío, estado de error de validación y deshabilitación contra doble clic al enviar. Al cerrar un modal, *sheet* o menú con `Escape`, el foco debe volver a un control visible (si el botón que lo abrió ya no existe, el navegador lo deja en `body`); si falla, agrega un E2E de regresión con `toBeFocused()`.
@@ -103,9 +103,11 @@ Completa cada fila de la lista del Paso 1 con la evidencia más fuerte disponibl
 Busca también lo que **falta**: una acción de la lista que no usa la regla nueva, el servidor cuando la pantalla no envía lo esperado, los datos que ya existían y al menos un caso que **no** debía cambiar. Un fallo que ya ocurre en la rama base se informa aparte y no se atribuye al cambio.
 
 **Dictamen:**
-- **BLOQUEADO:** una compuerta en rojo, algo prometido que falta o difiere, o un criterio automatizable sin un test que lo proteja en código que este cambio escribió o modificó.
-- **APTO CON PENDIENTES:** todo lo ejecutable está bien y queda algo que solo puede comprobar una persona, con sus pasos.
-- **APTO:** cada fila tiene evidencia "Ejecutado" o "Test que protege".
+- **BLOQUEADO:** una compuerta en rojo, algo prometido que falta o difiere, o una **regla crítica** (Paso 3) sin un test que la proteja en código que este cambio escribió o modificó.
+- **APTO CON PENDIENTES:** nada bloquea, pero algo solo puede comprobarlo una persona (con sus pasos) o falta un test de algo no crítico (va en "Tests recomendados").
+- **APTO:** cada fila tiene evidencia "Ejecutado" o "Test que protege" y no queda nada pendiente.
+
+**Otra pasada tras un bloqueo:** repite todas las compuertas, lo rechazado y los criterios cuyo código cambió. No amplíes la lista de roturas sobre código que no cambió: una pasada nueva cierra hallazgos, no abre una búsqueda distinta. Clasifica de nuevo lo rechazado con las reglas de arriba: haber bloqueado antes no convierte en crítico algo que no lo es. Un defecto de comportamiento bloquea siempre, aparezca cuando aparezca.
 
 Si no es BLOQUEADO, registra como último paso qué código aprobaste (cualquier cambio posterior invalida la aprobación):
 ```powershell
@@ -138,6 +140,9 @@ node "${CLAUDE_SKILL_DIR}/scripts/approvals.mjs" save qa
 ### Roturas probadas
 | Regla | Rotura | ¿Detectada? |
 | :--- | :--- | :--- |
+
+### Tests recomendados (no bloquean)
+- [O "Ninguno"]
 
 ### Para probar a mano
 1. [Entorno, paso exacto y resultado esperado, o "Nada"]
