@@ -15,7 +15,7 @@ argument-hint: "[T-XX]"
 ## Protocolo de Ejecución
 
 ### Paso 1: Contrato visual y datos
-1. Lee la tarea atómica (`docs/04-specs/tasks/`), `docs/02-ux/DESIGN.md` y `docs/02-ux/user-flows.md`. Las filas del **mapa de acciones** de tu pantalla son la lista de lo que debe funcionar: ninguna sin implementar, ningún control sin fila.
+1. Lee la tarea atómica (`docs/04-specs/tasks/`), `docs/02-ux/DESIGN.md` y `docs/02-ux/user-flows.md`. Las filas del **mapa de acciones** de tu pantalla son la lista de lo que debe funcionar: ninguna sin implementar, ningún control sin fila. Si el documento no tiene mapa, propón las filas de esta pantalla con `/ux-system` antes de programar.
 2. **Compuerta de diseño (`.claude/rules/22-design-first-penpot.md`):** verifica que la tarea tenga el maquetado de Penpot aprobado por el owner (enlace y fecha). Si falta, detente y pide pasar por `/ux-system`. Con el diseño aprobado, consulta el layout/tokens reales con `Penpot MCP` en vez de adivinar proporciones.
 3. Usa `codebase-memory-mcp` para reutilizar componentes base existentes (botones, inputs, modales, layouts) en lugar de duplicar JSX.
 

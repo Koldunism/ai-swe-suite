@@ -55,7 +55,7 @@ gh auth login
      }
      ```
    - Si no lo instalas, los skills recurren a `Grep`/`Glob` y al subagente `Explore`.
-2. **`Context7`**: se ejecuta bajo demanda con `npx` y versión fijada, sin `cmd /c` (lo registra `sync-global.ps1`). Para actualizarlo, cambia la versión en `global\mcp.user.json` y vuelve a registrarlo.
+2. **`Context7`**: se ejecuta bajo demanda con `npx` y versión fijada, sin `cmd /c` (lo registra `sync-global.ps1`). Para actualizarlo, cambia la versión en `global\mcp.user.json` y vuelve a registrarlo con `.\scripts\sync-global.ps1 -Force`, que reemplaza **todos** los MCP de usuario de la suite (sin `-Force` se respeta lo ya registrado).
 3. **`context-mode`**: se instala como **plugin** de Claude Code (lo hace `sync-global.ps1`; manual: `claude plugin marketplace add mksglu/context-mode` + `claude plugin install context-mode@context-mode`).
 4. **`vtracer`** (opcional, fase `/web-assets`): binario Windows de `visioncortex/vtracer` en `%USERPROFILE%\.local\bin\vtracer.exe` (o `cargo install vtracer`).
 5. **CLIs de despliegue y seguridad** (fases 6–7): `winget install AquaSecurity.Trivy`, `pnpm add -g wrangler`, `pnpm add -g @railway/cli` (solo Perfil Monorepo).

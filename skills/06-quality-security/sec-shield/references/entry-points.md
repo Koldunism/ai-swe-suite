@@ -8,15 +8,15 @@ Ejecuta los patrones que correspondan al stack (`git grep` funciona igual en Pow
 
 ```powershell
 # Next.js: Route Handlers (incluye reexportaciones como `export { GET, POST }`), pages/api y proxy/middleware
-git ls-files --cached --others --exclude-standard | Select-String '(^|/)(route|middleware|proxy)\.(ts|tsx|js|mjs)$|(^|/)pages/api/'
+git -c core.quotepath=off ls-files --cached --others --exclude-standard | Select-String '(^|/)(route|middleware|proxy)\.(ts|tsx|js|mjs)$|(^|/)pages/api/'
 # Server Actions: cada función exportada de estos archivos es una puerta, no el archivo
 git grep --untracked -nE '^\s*.use server.'
 # NestJS: HTTP, mensajes, WebSocket y tareas programadas
 git grep --untracked -nE '@(Get|Post|Put|Patch|Delete|Head|Options|All|Sse|MessagePattern|EventPattern|OnEvent|SubscribeMessage|Cron|Interval|Timeout)\('
 # Páginas que leen datos privados o por identificador
-git ls-files --cached --others --exclude-standard | Select-String '(^|/)app/(.*/)?page\.(tsx|ts|jsx|js|mdx)$'
+git -c core.quotepath=off ls-files --cached --others --exclude-standard | Select-String '(^|/)app/(.*/)?page\.(tsx|ts|jsx|js|mdx)$'
 # Tareas programadas, rewrites y disparadores fuera del código
-git grep --untracked -nE 'crons|rewrites|schedule:|repository_dispatch|pull_request_target' -- '*.json' '*.toml' '*.yml' '*.yaml' 'next.config.*'
+git grep --untracked -nE 'crons|rewrites|schedule:|repository_dispatch|pull_request_target' -- '*.json' '*.jsonc' '*.toml' '*.yml' '*.yaml' ':(glob)**/next.config.*'
 ```
 
 Los patrones no conocen todo: añade a mano lo que el proyecto use (tRPC, GraphQL, colas, webhooks del catch-all de Auth, scripts con acceso a producción). Descarta páginas que no leen datos privados indicando cuántas y por qué.
