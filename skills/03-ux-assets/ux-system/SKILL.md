@@ -27,6 +27,13 @@ Documenta con diagramas Mermaid cada flujo principal del MVP cubriendo obligator
 - **Los 4 estados obligatorios por vista:** Vacío (*first-time user* con CTA claro), Cargando (skeleton con layout estable, sin saltos), Error recuperable (mensaje accionable + reintento) y Datos reales (incluyendo textos largos y desbordes). En vistas estáticas o generadas en build, un estado puede marcarse **`N/A` solo con justificación explícita** y la regla de build equivalente (ej. "sección sin datos no se renderiza; el schema falla el build si faltan campos obligatorios"). Prohibido omitir la fila.
 - **Puntos de abandono y micro-copy crítico:** Validaciones inline, confirmaciones de acciones destructivas y feedback tras mutaciones (toast/banner accesible).
 
+- **Mapa de acciones por pantalla:** una fila por cada cosa que el usuario puede hacer (botón, enlace, formulario, gesto, atajo):
+
+  | Pantalla | Acción | Quién la ve | Qué hace y adónde lleva | Si falla | ¿Se puede deshacer? | Historia |
+  | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+
+  Cruza el mapa en ambos sentidos: toda acción que pide una historia tiene pantalla, y toda acción dibujada tiene historia y destino. Lo que no cuadre es una pregunta para el usuario, no algo que inventar. Una acción que no se puede deshacer lleva confirmación o vuelta atrás.
+
 ### Paso 2.5: Exploración de direcciones visuales con contenido real (Gate humano)
 Antes de fijar tokens, el usuario debe **ver** opciones, no leer descripciones (especialmente si no revisa archivos en el IDE o Penpot no está conectado):
 1. Genera `docs/02-ux/explorations/visual-directions.html`: un único archivo HTML autocontenido con **2 a 3 direcciones visuales claramente distintas**, cada una renderizando el mismo fragmento representativo (hero + una sección clave + el componente diferencial del producto) con **contenido real del dominio** (nunca *Lorem Ipsum* ni métricas inventadas: usa marcadores explícitos tipo `NN (valor real en build)`).

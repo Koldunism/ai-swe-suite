@@ -55,6 +55,8 @@ pnpm typecheck
 ```
 Si hay seeds de desarrollo, verifica que sean **idempotentes** (`onConflictDoNothing()` / `upsert`) ejecutándolos 2 veces seguidas sin fallo.
 
+**Si el producto ya está en producción,** clasifica cada sentencia con la tabla "Compatibilidad con la versión desplegada" de [`references/neon-zero-downtime-and-mongo.md`](references/neon-zero-downtime-and-mongo.md) y declara en la tarea: **Compatible** (con la prueba ejecutada o la fila que lo justifica) o **Necesita varios releases** (cuáles y en qué orden). Di también si se puede volver al código anterior sin deshacer la migración.
+
 ## Tabla Anti-Racionalización
 
 | Excusa común | Realidad / Regla obligatoria |

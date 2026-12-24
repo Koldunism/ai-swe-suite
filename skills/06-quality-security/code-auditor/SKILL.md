@@ -60,6 +60,15 @@ Lee [`references/ai-code-smells-and-review-rubric.md`](references/ai-code-smells
 7. **Deuda Cognitiva y Duplicación (vía `codebase-memory-mcp`):** ¿El agente reinventó un helper, componente UI, esquema Zod o error que ya existía en otra parte del repositorio?
 8. **Fidelidad UI/UX y Higiene:** ¿Colores hex hardcodeados fuera de `DESIGN.md`? ¿Faltan estados vacío/carga/error? ¿Quedaron `console.log`, `any`, `@ts-ignore` o comentarios redundantes?
 
+### Paso 3.5: Intenta refutar cada hallazgo
+Antes de reportar un `[BLOQUEANTE]` o `[IMPORTANTE]`, busca en el código la prueba de que estás equivocado:
+- ¿Lo impide ya otra capa (validación previa, restricción de la base, tipo, guard)? Abre esa línea; no la supongas.
+- ¿Se puede llegar ahí con datos reales? Escribe la entrada concreta y el resultado incorrecto.
+- ¿Lo introduce este diff o ya existía? Lo anterior va aparte y no bloquea, salvo que el diff lo agrave.
+- ¿La historia o un ADR lo pide así?
+
+Resultado: **Confirmado** (sobrevive y tienes el caso concreto), **Por confirmar** (no puedes demostrarlo ni descartarlo leyendo: di qué prueba lo resolvería) o **descartado** (no se reporta). Solo un hallazgo confirmado es `[BLOQUEANTE]`; la excepción es seguridad o pérdida de datos por confirmar, que bloquea hasta hacer esa prueba.
+
 ### Paso 4: Emisión del Dictamen Estructurado
 Clasifica cada hallazgo con severidad estricta (solo reporta hallazgos reales con evidencia verificable; nunca inventes objeciones artificiales):
 - **`[BLOQUEANTE]`:** Impide el merge. Seguridad/IDOR, pérdida de datos, fuga RSC, violación grave de arquitectura, bug funcional probado, migración destructiva o falta de tests críticos.
@@ -72,12 +81,13 @@ Clasifica cada hallazgo con severidad estricta (solo reporta hallazgos reales co
 ```markdown
 ## Dictamen de Auditoría — `<rama / tarea>`
 - **Veredicto:** `APROBADO` | `APROBADO CON OBSERVACIONES` | `CAMBIOS REQUERIDOS`
-- **Resumen:** X Bloqueantes · Y Importantes · Z Menores
+- **Resumen:** X Bloqueantes · Y Importantes · Z Menores · D descartados al intentar refutarlos
 - **Cobertura del Spec:** [Completa / Parcial — listar qué falta]
 
 ### [BLOQUEANTE] (Si aplica)
 1. **`ruta/archivo.ts:42`** — **Título corto del fallo**
    - **Evidencia:** [Cita exacta del patrón o línea problemática]
+   - **Confianza:** [Confirmado: entrada concreta → resultado incorrecto / Por confirmar: prueba que lo resolvería]
    - **Impacto real:** [Qué se rompe en producción o qué vector abre]
    - **Corrección esperada:** [Qué debe cambiar sin escribir código en disco]
 

@@ -36,7 +36,7 @@ Verifica obligatoriamente:
 
 ### Paso 2: Migraciones Seguras en Neon PostgreSQL (Si hay cambios en `drizzle/` o `migrations/`)
 1. Inspecciona los archivos `.sql` pendientes de aplicar desde el último release (`git diff <ultimo-tag>..HEAD -- "*migrations*" "*drizzle*"`).
-2. Confirma que la migración es **compatible hacia atrás** con el código actualmente en producción (patrón *Expand-and-Contract*, `SET LOCAL lock_timeout = '2s'`, sin `DROP COLUMN` prematuro).
+2. Confirma que la migración es **compatible hacia atrás** con el código actualmente en producción (patrón *Expand-and-Contract*, `SET LOCAL lock_timeout = '2s'`, sin `DROP COLUMN` prematuro). Exige la clasificación de `/db-modeler` por sentencia; si falta, hazla antes de seguir. El rollback del Paso 5 solo vale si el código anterior funciona con el esquema ya migrado.
 3. Si la migración altera tablas pobladas o índices: probar primero contra una **rama temporal de Neon (*Neon Branching*)** usando `DIRECT_URL`.
 4. **Gate de confirmación humana:** Muestra el SQL exacto a aplicar y solicita autorización explícita antes de ejecutar migraciones contra la base de producción vía `DIRECT_URL` (nunca `-pooler`).
 

@@ -40,7 +40,27 @@ CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_orders_user_created
 ```
 - Si falla a mitad, deja un índice `INVALID` que debe eliminarse con `DROP INDEX CONCURRENTLY`.
 
-### E. Seguridad de conexión en Neon
+### E. Compatibilidad con la versión desplegada
+Durante un despliegue, y después de un rollback, el **código anterior** trabaja con el **esquema nuevo**. Clasifica cada sentencia:
+
+| Cambio | ¿Funciona el código anterior? | Qué hacer |
+| :--- | :--- | :--- |
+| Tabla nueva, columna nullable o con `DEFAULT`, índice no único | Sí | Un release |
+| Columna obligatoria sin `DEFAULT` | No: sus `INSERT` fallan | `DEFAULT` o nullable primero, obligatoria en otro release |
+| `CHECK`, `UNIQUE`, FK o longitud más estrictos | Solo si ya cumplía la regla | Desplegar antes el código que la cumple y limpiar los datos |
+| Valor nuevo en un estado o enum | Solo si tolera valores desconocidos | Desplegar antes el código que lo sabe leer; escribirlo después |
+| Renombrar, borrar o cambiar de tipo | No | Expand → Migrate → Contract (sección C) |
+| Reescribir datos con otro significado | No, aunque no dé error | Columna nueva; nunca reutilizar la antigua |
+
+**Comprobación real:** aplica la migración en el Postgres local y ejecuta contra ese esquema los tests de integración del commit desplegado, en una copia aparte:
+```powershell
+git worktree add ../compat-check <sha-desplegado>
+# en ../compat-check: instalar dependencias y correr los tests con DATABASE_URL apuntando a la base ya migrada, sin volver a migrar
+git worktree remove ../compat-check
+```
+Si los tests recrean o migran la base por su cuenta, esta prueba no vale: usa las consultas principales del código anterior.
+
+### F. Seguridad de conexión en Neon
 - Producción: `postgresql://user:pass@ep-xxx-pooler.region.aws.neon.tech/neondb?sslmode=require&channel_binding=require`
 - Migraciones (`DIRECT_URL`): `postgresql://user:pass@ep-xxx.region.aws.neon.tech/neondb?sslmode=require&channel_binding=require`
 - Antes de migrar producción con cambios no triviales, probar en una rama temporal de Neon (*Neon Branching*).
