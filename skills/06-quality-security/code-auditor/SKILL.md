@@ -11,10 +11,12 @@ allowed-tools:
   - "Bash(git diff *)"
   - "Bash(git log *)"
   - "Bash(git show *)"
+  - "Bash(git rev-parse *)"
   - "PowerShell(git status *)"
   - "PowerShell(git diff *)"
   - "PowerShell(git log *)"
   - "PowerShell(git show *)"
+  - "PowerShell(git rev-parse *)"
   - "PowerShell(git symbolic-ref *)"
   - "Bash(git symbolic-ref *)"
 disallowed-tools: "Edit, Write, NotebookEdit"
@@ -40,7 +42,7 @@ disallowed-tools: "Edit, Write, NotebookEdit"
    git status --short
    git diff --stat <rango>
    git diff <rango>
-   git rev-parse HEAD
+   git rev-parse <extremo derecho del rango>
    ```
    *(Si aún no hay commits en rama, usar `git diff` + `git diff --cached`.)*
 
@@ -100,9 +102,9 @@ Clasifica cada hallazgo con severidad estricta (solo reporta hallazgos reales co
 ```
 
 Si el veredicto no es `CAMBIOS REQUERIDOS`, termina con esta línea para que la sesión principal registre qué código se aprobó (este skill no escribe en disco):
-`Registrar aprobación: node "${CLAUDE_SKILL_DIR}/../qa-verifier/scripts/approvals.mjs" save audit <salida de git rev-parse HEAD>`
+`Registrar aprobación: node "${CLAUDE_SKILL_DIR}/../qa-verifier/scripts/approvals.mjs" save audit <SHA del extremo derecho del rango>`
 
-La aprobación vale solo para ese commit: el script se niega si el código cambió después. Si `git status --short` muestra cambios sin commitear, no la ofrezcas: di qué archivos quedaron fuera del diff y pide commitearlos y repetir la auditoría.
+Ofrécela solo si leíste el rango completo desde la rama base (`<rama-base>...<extremo>`); un rango parcial no aprueba el resto. La aprobación vale solo para ese commit: el script se niega si el código cambió después. Si `git status --short` muestra cambios sin commitear, no la ofrezcas: di qué archivos quedaron fuera del diff y pide commitearlos y repetir la auditoría.
 
 ## Tabla Anti-Racionalización
 

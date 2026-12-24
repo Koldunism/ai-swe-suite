@@ -90,10 +90,10 @@ Una vez activo el despliegue, ejecuta en PowerShell contra la URL real de produc
 
 ## Modo rollback (`/ship-release rollback`)
 Para contener un incidente. **No pasa por los Pasos 1 a 5:** vuelve a una versión que ya estuvo en producción, así que no exige aprobaciones, árbol limpio ni sincronizar con `main`.
-1. Identifica la versión activa y la anterior sana (Cloudflare: `wrangler deployments list`; en Railway u otra plataforma, su lista de despliegues).
+1. Identifica la versión activa y la anterior sana (Cloudflare Workers: `wrangler deployments list`; en Pages, Railway u otra plataforma, la lista de despliegues de su panel).
 2. Comprueba si entre ambas hubo migraciones y si el código anterior funciona con el esquema actual. Si no, dilo: volver puede empeorar el daño.
 3. Muestra versión de destino, qué se pierde y cómo deshacerlo. **Espera un sí explícito.**
-4. Ejecuta (Cloudflare: `wrangler rollback <version-id>`; en otras, su opción de rollback o redeploy) y corre el *smoke test* del Paso 6.
+4. Ejecuta (Cloudflare Workers: `wrangler rollback <version-id>`; en las demás, la opción de rollback o redeploy de su panel) y corre el *smoke test* del Paso 6.
 5. Avisa de que `main` sigue teniendo el código defectuoso: hasta revertirlo o corregirlo, el próximo deploy lo vuelve a publicar.
 
 ## Tabla Anti-Racionalización

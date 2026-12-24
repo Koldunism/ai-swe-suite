@@ -118,4 +118,4 @@ node "${CLAUDE_SKILL_DIR}/../qa-verifier/scripts/approvals.mjs" save security
 - **Bloqueo inmediato:** Si se detecta un secreto real commiteado en el historial de Git, emitir alerta `[CRÍTICO]` instruyendo **rotar la credencial inmediatamente** (borrar el archivo en un commit nuevo NO limpia el historial Git).
 
 ## Verification-Before-Completion Gate
-Verifica que cada herramienta reportada como `PASS` fue realmente ejecutada en este turno con `exit code 0` y que ningún token/clave real fue impreso en el chat ni en el reporte.
+Verifica que cada herramienta reportada como `PASS` fue realmente ejecutada en este turno con `exit code 0` (o en el CI de este mismo commit, citando el run) y que ningún token/clave real fue impreso en el chat ni en el reporte.

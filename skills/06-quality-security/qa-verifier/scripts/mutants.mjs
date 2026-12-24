@@ -16,7 +16,8 @@
  *
  * DETECTADA   al menos un test falla (o la ejecución no termina a tiempo).
  * SOBREVIVE   todos los tests pasan con el código roto: falta un caso.
- * INVÁLIDA    el código roto ni siquiera carga: no demuestra nada, hay que reescribir la rotura.
+ * INVÁLIDA    el código roto no carga o usa un nombre que no existe: no demuestra nada, hay que reescribirla.
+ *             Si el propio código captura ese error, no se puede distinguir: mira el mensaje del fallo.
  *
  * Salida 0: todas detectadas. 1: alguna sobrevive o es inválida. 2: entrada incorrecta o tests que ya fallaban.
  */
@@ -69,7 +70,7 @@ async function runOnce(jobFile) {
     passed: count("passed"),
     failed: count("failed"),
     failure: failures[0] ? String(failures[0].message ?? "").split("\n")[0].slice(0, 120) : null,
-    onlyReferenceErrors: failures.length > 0 && failures.every((error) => error.name === "ReferenceError"),
+    undefinedName: failures.map((error) => /[\w$]+ is not defined/.exec([error.message, error.cause?.message, error.actual?.message ?? error.actual, error.diff].join("\n"))?.[0]).find(Boolean) ?? null,
     error: errors[0] ? String(errors[0].message ?? errors[0]).split("\n")[0] : null,
   };
   writeFileSync(resultFile, JSON.stringify(result));
@@ -133,7 +134,7 @@ function baselineProblem(base) {
 function judge(result) {
   if (result.timeout) return "DETECTADA (no termina)";
   if (!result.crash && !result.loaded) return "INVÁLIDA (Vitest no cargó el código roto)";
-  if (result.failed && result.onlyReferenceErrors) return `INVÁLIDA (la rotura usa algo que no existe: ${result.failure})`;
+  if (result.failed && result.undefinedName) return `INVÁLIDA (la rotura usa algo que no existe: ${result.undefinedName})`;
   if (result.failed) return `DETECTADA (${result.failed} fallan: ${result.failure})`;
   if (result.crash || result.error || !result.passed) return `INVÁLIDA (${result.crash ?? result.error ?? "ningún test llegó a ejecutarse"})`;
   return "SOBREVIVE";
