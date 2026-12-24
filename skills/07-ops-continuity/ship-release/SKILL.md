@@ -1,7 +1,7 @@
 ---
 name: ship-release
 description: "Usar cuando un Pull Request o release ya pasó QA, auditoría de código y seguridad y se necesita preparar o ejecutar un despliegue seguro a producción: validar variables de entorno, correr migraciones Neon sin pérdida de datos, construir/desplegar a Cloudflare Pages/Workers o Railway Docker, subir source maps a PostHog y verificar con smoke tests y plan de rollback."
-argument-hint: "[vX.Y.Z]"
+argument-hint: "[vX.Y.Z | rollback]"
 disable-model-invocation: true
 ---
 
@@ -26,13 +26,17 @@ node -v
 ```
 Verifica obligatoriamente:
 1. Árbol de trabajo limpio (cero cambios sin commitear) y rama sincronizada con `origin/main` (o rama de release aprobada).
-2. Confirmación de que `/qa-verifier`, `/code-auditor` y `/sec-shield` pasaron en verde para el commit actual (`git rev-parse --short HEAD`).
+2. `/qa-verifier`, `/code-auditor` y `/sec-shield` aprobaron **este mismo código**, no una versión anterior:
+   ```powershell
+   node "${CLAUDE_SKILL_DIR}/../qa-verifier/scripts/approvals.mjs" check qa audit security
+   ```
+   Con salida distinta de 0, **detente** y muestra qué falta o qué archivos cambiaron: se repite la compuerta afectada. El registro es local a este clon; si las compuertas corrieron en otra máquina, repítelas aquí. Solo el usuario puede decidir seguir sin una aprobación, y queda escrito en el Resumen de Release.
 3. **Paridad de variables de entorno:** Compara `.env.example` y `env.ts` contra la lista de variables requeridas en Cloudflare / Railway. Confirma que **ningún secreto** usa prefijo `NEXT_PUBLIC_` y que `BETTER_AUTH_URL` / `trustedOrigins` apuntan al dominio real de producción.
 4. **Control de Runtime:** Confirmar Node 22+ LTS en `package.json`, CI y `Dockerfile` (prohibido Node 20 EOL).
 
 ### Paso 2: Migraciones Seguras en Neon PostgreSQL (Si hay cambios en `drizzle/` o `migrations/`)
 1. Inspecciona los archivos `.sql` pendientes de aplicar desde el último release (`git diff <ultimo-tag>..HEAD -- "*migrations*" "*drizzle*"`).
-2. Confirma que la migración es **compatible hacia atrás** con el código actualmente en producción (patrón *Expand-and-Contract*, `SET LOCAL lock_timeout = '2s'`, sin `DROP COLUMN` prematuro).
+2. Confirma que la migración es **compatible hacia atrás** con el código actualmente en producción (patrón *Expand-and-Contract*, `SET LOCAL lock_timeout = '2s'`, sin `DROP COLUMN` prematuro). Exige la clasificación de `/db-modeler` por sentencia; si falta, hazla antes de seguir. El rollback del Paso 5 solo vale si el código anterior funciona con el esquema ya migrado.
 3. Si la migración altera tablas pobladas o índices: probar primero contra una **rama temporal de Neon (*Neon Branching*)** usando `DIRECT_URL`.
 4. **Gate de confirmación humana:** Muestra el SQL exacto a aplicar y solicita autorización explícita antes de ejecutar migraciones contra la base de producción vía `DIRECT_URL` (nunca `-pooler`).
 
@@ -83,6 +87,14 @@ Una vez activo el despliegue, ejecuta en PowerShell contra la URL real de produc
 2. Verificar presencia de headers de seguridad (`Strict-Transport-Security`, `X-Content-Type-Options`, `Content-Security-Policy`, `Referrer-Policy`).
 3. Verificar que una ruta privada devuelva `401`/`302` sin sesión (confirmando que Auth está activa en producción).
 4. Etiquetar release en Git si corresponde (`git tag -a vX.Y.Z -m "..."`).
+
+## Modo rollback (`/ship-release rollback`)
+Para contener un incidente. **No pasa por los Pasos 1 a 5:** vuelve a una versión que ya estuvo en producción, así que no exige aprobaciones, árbol limpio ni sincronizar con `main`.
+1. Identifica la versión activa y la anterior sana (Cloudflare Workers: `wrangler deployments list`; en Pages, Railway u otra plataforma, la lista de despliegues de su panel).
+2. Comprueba si entre ambas hubo migraciones y si el código anterior funciona con el esquema actual. Si no, dilo: volver puede empeorar el daño.
+3. Muestra versión de destino, qué se pierde y cómo deshacerlo. **Espera un sí explícito.**
+4. Ejecuta (Cloudflare Workers: `wrangler rollback <version-id>`; en las demás, la opción de rollback o redeploy de su panel) y corre el *smoke test* del Paso 6.
+5. Avisa de que `main` sigue teniendo el código defectuoso: hasta revertirlo o corregirlo, el próximo deploy lo vuelve a publicar.
 
 ## Tabla Anti-Racionalización
 

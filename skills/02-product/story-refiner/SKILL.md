@@ -21,7 +21,7 @@ Toma una sola épica del `PRD.md` a la vez. Divide cualquier historia que involu
 ### Paso 2: Redacción de cada Historia de Usuario
 Por cada historia (`US-01`, `US-02`, ...), incluir obligatoriamente:
 1. **Narrativa corta:** *Como [rol], quiero [acción], para [resultado de negocio].*
-2. **Criterios de Aceptación en Gherkin (*Given-When-Then*):**
+2. **Criterios de Aceptación en Gherkin (*Given-When-Then*)**, numerados `CA-1`, `CA-2`... (`/qa-verifier` exige evidencia por cada ID):
    - Mínimo 1 escenario de camino feliz (*Happy Path*).
    - Mínimo 2 escenarios de fallo/validación con comportamiento exacto (mensaje al usuario y código HTTP esperado).
 3. **Checklist Obligatorio de 6 Bordes (ninguno puede omitirse; si no aplica, justificar por qué):**

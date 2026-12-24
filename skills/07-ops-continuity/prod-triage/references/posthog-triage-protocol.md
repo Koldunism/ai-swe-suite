@@ -4,7 +4,7 @@
 
 | Nivel | Criterio de impacto | Acción inmediata |
 | :--- | :--- | :--- |
-| **P0 — Crítico** | Caída total, login/registro (Better Auth) roto, pagos/webhooks fallando, fuga de datos/IDOR o pérdida de datos en Neon. | Evaluar **rollback inmediato** (`/ship-release`) y abrir `/systematic-debug` prioritario. |
+| **P0 — Crítico** | Caída total, login/registro (Better Auth) roto, pagos/webhooks fallando, fuga de datos/IDOR o pérdida de datos en Neon. | **Contener primero** (sección "Contener antes de diagnosticar" del skill) y después abrir `/systematic-debug` prioritario. |
 | **P1 — Alto** | Flujo principal del MVP roto para un segmento real (ej. Safari/iOS, cookies ITP, error 500 recurrente en acción núcleo) o source maps ausentes impidiendo diagnóstico. | Crear GitHub Issue `priority:p1` y corregir en el próximo ciclo inmediato. |
 | **P2 — Medio** | Error manejado o degradación en flujo secundario, fallo cosmético visible o caída parcial de ingesta de analítica no crítica. | Registrar Issue `priority:p2` para el backlog de la semana. |
 | **P3 — Bajo / Ruido** | Errores de extensiones de navegador del usuario, bots/scanners golpeando `/wp-admin`, cancelaciones de red al navegar rápido. | Documentar patrón; no invertir tiempo de ingeniería. |
@@ -29,6 +29,9 @@ Revisar siempre en PostHog (solo lectura):
 - **Error:** `<mensaje exacto>`
 - **Símbolo correlacionado:** `ruta/archivo.ts:línea` (`NombreFuncion`)
 - **Último commit en archivo:** `<sha> - <mensaje>`
+
+- **Confianza en la causa:** Probable / Hipótesis — `<qué la confirmaría>`
+- **Contención:** `<medida, hora y dato que muestra que el daño paró>` / No necesaria
 
 ### Criterio de Reproducción y Test de Regresión
 - **Archivo de test objetivo:** `ruta/archivo.spec.ts`

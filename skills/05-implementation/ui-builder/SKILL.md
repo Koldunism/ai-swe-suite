@@ -15,9 +15,11 @@ argument-hint: "[T-XX]"
 ## Protocolo de Ejecución
 
 ### Paso 1: Contrato visual y datos
-1. Lee la tarea atómica (`docs/04-specs/tasks/`), `docs/02-ux/DESIGN.md` y `docs/02-ux/user-flows.md`.
+1. Lee la tarea atómica (`docs/04-specs/tasks/`), `docs/02-ux/DESIGN.md` y `docs/02-ux/user-flows.md`. Las filas del **mapa de acciones** de tu pantalla son la lista de lo que debe funcionar: ninguna sin implementar, ningún control sin fila. Si el documento no tiene mapa, propón las filas de esta pantalla con `/ux-system` antes de programar.
 2. **Compuerta de diseño (`.claude/rules/22-design-first-penpot.md`):** verifica que la tarea tenga el maquetado de Penpot aprobado por el owner (enlace y fecha). Si falta, detente y pide pasar por `/ux-system`. Con el diseño aprobado, consulta el layout/tokens reales con `Penpot MCP` en vez de adivinar proporciones.
 3. Usa `codebase-memory-mcp` para reutilizar componentes base existentes (botones, inputs, modales, layouts) en lugar de duplicar JSX.
+
+4. **¿Seguir o frenar?** Antes de escribir código, contrasta la tarea con la historia, el diseño aprobado y los datos reales. **Frena y pregunta** si se contradicen, si falta el diseño o el texto de un estado que el usuario verá, si el backend no entrega un dato que la vista necesita o si hace falta una dependencia o archivos fuera de la tarea. Cita ambas fuentes, di qué implica cada opción y recomienda una. En lo interno y fácil de revertir, decide y menciónalo al cerrar.
 
 ### Paso 2: Arquitectura React 19 / Next.js Segura
 1. **Server Components por defecto:** Mantén lectura de datos y composición en Server Components. Agrega `'use client'` únicamente en las hojas interactivas mínimas (formularios, filtros, modales, controles de estado).
@@ -51,6 +53,9 @@ argument-hint: "[T-XX]"
    - Recorre el flujo interactivo principal (incluyendo validación de error).
    - Confirma **0 errores en consola del navegador** (incluidos *hydration mismatches*) y **0 peticiones 4xx/5xx inesperadas** en red.
 
+### Paso 5: Lo que esta verificación no ve
+Declara lo que aplica a la vista y no comprobaste, con el motivo y cómo hacerlo: otros navegadores (Safari/iOS), teclado virtual y táctil reales, lector de pantalla, red lenta, datos largos o muy numerosos, sesión caducada a mitad del flujo. Si puedes comprobarlo ahora con poco esfuerzo, hazlo en lugar de declararlo.
+
 ## Tabla Anti-Racionalización
 
 | Excusa común | Realidad / Regla obligatoria |
@@ -64,4 +69,4 @@ argument-hint: "[T-XX]"
 - **Fallo de servidor local:** Si el dev server no está levantado o faltan variables de entorno locales, informar al usuario qué falta o levantar `pnpm dev` si está permitido en el repo; no inventar resultados visuales sin haber cargado la página.
 
 ## Verification-Before-Completion Gate
-Reporta: (1) comandos deterministas en `exit code 0`, (2) rutas verificadas en navegador real en 375px y 1440px con estado de consola/red, y (3) confirmación explícita de DTO limpio hacia Client Components.
+Reporta: (1) comandos deterministas en `exit code 0`, (2) rutas verificadas en navegador real en 375px y 1440px con estado de consola/red, (3) confirmación explícita de DTO limpio hacia Client Components, y (4) el apartado **Sin comprobar** del Paso 5 (o por qué está vacío).

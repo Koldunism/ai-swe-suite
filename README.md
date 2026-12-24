@@ -13,10 +13,11 @@ Suite personal de ingeniería de software **AI-First** para **Claude Code** en *
 
 ## Estructura del Repositorio Maestro
 - `global/`: Constitución global (`CLAUDE.md` → `~/.claude/CLAUDE.md`) y MCPs de ámbito usuario (`mcp.user.json`).
-- `rules/`: 7 reglas con formato `.claude/rules/` (1 siempre activa + 6 cargadas por `paths:`).
-- `skills/`: 20 skills de Claude Code en 7 fases: 19 propios y `frontend-design`, copiado sin cambios de [`anthropics/skills`](https://github.com/anthropics/skills) (Apache 2.0, ver su `NOTICE.md`). Cada skill es autocontenido: `SKILL.md` + `references/` (detalle bajo demanda), `assets/` (plantillas de docs) y `scripts/` (PowerShell determinista, invocado vía `${CLAUDE_SKILL_DIR}`).
+- `rules/`: 8 reglas con formato `.claude/rules/` (1 siempre activa + 7 cargadas por `paths:`).
+- `skills/`: 21 skills de Claude Code en 7 fases: 20 propios y `frontend-design`, copiado sin cambios de [`anthropics/skills`](https://github.com/anthropics/skills) (Apache 2.0, ver su `NOTICE.md`). Cada skill contiene: `SKILL.md` + `references/` (detalle bajo demanda), `assets/` (plantillas de docs) y `scripts/` (PowerShell o Node deterministas, invocados vía `${CLAUDE_SKILL_DIR}`). Algunos usan archivos de `qa-verifier` y `sec-shield`: instálalos juntos.
 - `templates/`: Plantillas de proyecto (`project-AGENTS`, `project-CLAUDE`, `.mcp.json`, `.claude/settings.json` con permisos, `.claude/settings.local.json`), CI/CD, Docker y `lefthook.yml`.
 - `scripts/`: Scripts PowerShell (`sync-global.ps1`, `init-project.ps1`, `audit-suite.ps1`).
+- `tests/`: Tests de los scripts que deciden las compuertas: `node --test "tests/*.test.mjs"` (descarga Vitest a una carpeta temporal).
 - `INSTALL_AND_SMOKE_TEST.md`: Guía de instalación en Windows y verificación E2E en Claude Code.
 
 ## Frontmatter de los skills (Claude Code)
@@ -24,9 +25,10 @@ Suite personal de ingeniería de software **AI-First** para **Claude Code** en *
 | :--- | :--- |
 | Fases de razonamiento profundo (`idea-forge`, `market-scout`, `prd-architect`, `story-refiner`, `task-decomposer`, `ux-system`, `arch-blueprint`, `db-modeler`, `systematic-debug`) | `model: opus` |
 | Mecánicos (`project-scaffold`, `web-assets`, `qa-verifier`, `session-handoff`) | `model: sonnet` |
-| Mixtos (`api-builder`, `ui-builder`, `ship-release`) | heredan el modelo de la sesión |
-| `code-auditor` | `context: fork` (subagente aislado, sin sesgo de la sesión implementadora) + `disallowed-tools` de escritura |
-| `sec-shield`, `prod-triage` | `disallowed-tools: Edit, Write, NotebookEdit` (solo lectura) |
+| Mixtos (`api-builder`, `ui-builder`, `open-pr`, `ship-release`) | heredan el modelo de la sesión |
+| `qa-verifier` | `context: fork` + `background: false` (quien implementa no certifica su propio trabajo; conserva el navegador) |
+| `code-auditor`, `sec-shield` | `context: fork` (subagente aislado, sin sesgo de la sesión implementadora) + `disallowed-tools` de escritura |
+| `prod-triage` | `disallowed-tools: Edit, Write, NotebookEdit` (solo lectura) |
 | `ship-release` | `disable-model-invocation: true` (solo manual: Claude nunca despliega por iniciativa propia) |
 
 > Estos campos son específicos de Claude Code. Para subir un skill a claude.ai o a la Skills API, deja solo `name`, `description`, `license`, `compatibility`, `metadata` y `allowed-tools`.

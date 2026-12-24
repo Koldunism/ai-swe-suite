@@ -11,10 +11,12 @@ allowed-tools:
   - "Bash(git diff *)"
   - "Bash(git log *)"
   - "Bash(git show *)"
+  - "Bash(git rev-parse *)"
   - "PowerShell(git status *)"
   - "PowerShell(git diff *)"
   - "PowerShell(git log *)"
   - "PowerShell(git show *)"
+  - "PowerShell(git rev-parse *)"
   - "PowerShell(git symbolic-ref *)"
   - "Bash(git symbolic-ref *)"
 disallowed-tools: "Edit, Write, NotebookEdit"
@@ -40,6 +42,7 @@ disallowed-tools: "Edit, Write, NotebookEdit"
    git status --short
    git diff --stat <rango>
    git diff <rango>
+   git rev-parse <extremo derecho del rango>
    ```
    *(Si aún no hay commits en rama, usar `git diff` + `git diff --cached`.)*
 
@@ -60,10 +63,20 @@ Lee [`references/ai-code-smells-and-review-rubric.md`](references/ai-code-smells
 7. **Deuda Cognitiva y Duplicación (vía `codebase-memory-mcp`):** ¿El agente reinventó un helper, componente UI, esquema Zod o error que ya existía en otra parte del repositorio?
 8. **Fidelidad UI/UX y Higiene:** ¿Colores hex hardcodeados fuera de `DESIGN.md`? ¿Faltan estados vacío/carga/error? ¿Quedaron `console.log`, `any`, `@ts-ignore` o comentarios redundantes?
 
+### Paso 3.5: Intenta refutar cada hallazgo
+Antes de reportar un `[BLOQUEANTE]` o `[IMPORTANTE]`, busca en el código la prueba de que estás equivocado:
+- ¿Lo impide ya otra capa (validación previa, restricción de la base, tipo, guard)? Abre esa línea; no la supongas.
+- ¿Se puede llegar ahí con datos reales? Escribe la entrada concreta y el resultado incorrecto.
+- ¿Lo introduce este diff o ya existía? Lo anterior va aparte y no bloquea, salvo que el diff lo agrave.
+- ¿La historia o un ADR lo pide así?
+
+Resultado: **Confirmado** (sobrevive y tienes el caso concreto), **Por confirmar** (no puedes demostrarlo ni descartarlo leyendo: di qué prueba lo resolvería) o **descartado** (no se reporta). Solo un hallazgo confirmado es `[BLOQUEANTE]`; la excepción es seguridad o pérdida de datos por confirmar, que bloquea hasta hacer esa prueba.
+
 ### Paso 4: Emisión del Dictamen Estructurado
 Clasifica cada hallazgo con severidad estricta (solo reporta hallazgos reales con evidencia verificable; nunca inventes objeciones artificiales):
 - **`[BLOQUEANTE]`:** Impide el merge. Seguridad/IDOR, pérdida de datos, fuga RSC, violación grave de arquitectura, bug funcional probado, migración destructiva o falta de tests críticos.
 - **`[IMPORTANTE]`:** Corregir antes de cerrar la épica o registrar como Issue de deuda técnica. Queries N+1 moderadas, duplicación notable, falta de edge-case menor, acoplamiento evitable.
+- **Fallo explotable que ya está en producción:** no propongas un Issue; sigue [`vulnerability-disclosure.md`](../sec-shield/references/vulnerability-disclosure.md).
 - **`[MENOR]`:** Mejora opcional de claridad, naming o simplificación (no bloquea).
 
 ## Formato de Salida Obligatorio
@@ -71,12 +84,13 @@ Clasifica cada hallazgo con severidad estricta (solo reporta hallazgos reales co
 ```markdown
 ## Dictamen de Auditoría — `<rama / tarea>`
 - **Veredicto:** `APROBADO` | `APROBADO CON OBSERVACIONES` | `CAMBIOS REQUERIDOS`
-- **Resumen:** X Bloqueantes · Y Importantes · Z Menores
+- **Resumen:** X Bloqueantes · Y Importantes · Z Menores · D descartados al intentar refutarlos
 - **Cobertura del Spec:** [Completa / Parcial — listar qué falta]
 
 ### [BLOQUEANTE] (Si aplica)
 1. **`ruta/archivo.ts:42`** — **Título corto del fallo**
    - **Evidencia:** [Cita exacta del patrón o línea problemática]
+   - **Confianza:** [Confirmado: entrada concreta → resultado incorrecto / Por confirmar: prueba que lo resolvería]
    - **Impacto real:** [Qué se rompe en producción o qué vector abre]
    - **Corrección esperada:** [Qué debe cambiar sin escribir código en disco]
 
@@ -86,6 +100,11 @@ Clasifica cada hallazgo con severidad estricta (solo reporta hallazgos reales co
 ### [MENOR]
 ...
 ```
+
+Si el veredicto no es `CAMBIOS REQUERIDOS`, termina con esta línea para que la sesión principal registre qué código se aprobó (este skill no escribe en disco):
+`Registrar aprobación: node "${CLAUDE_SKILL_DIR}/../qa-verifier/scripts/approvals.mjs" save audit <SHA del extremo derecho del rango>`
+
+Ofrécela solo si leíste el rango completo desde la rama base (`<rama-base>...<extremo>`); un rango parcial no aprueba el resto. La aprobación vale solo para ese commit: el script se niega si el código cambió después. Si `git status --short` muestra cambios sin commitear, no la ofrezcas: di qué archivos quedaron fuera del diff y pide commitearlos y repetir la auditoría.
 
 ## Tabla Anti-Racionalización
 

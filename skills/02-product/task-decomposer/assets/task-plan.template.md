@@ -22,6 +22,7 @@ graph LR
 - **Modelo:** `[Opus]` | `[Sonnet]`
 - **Skill ejecutor:** `/project-scaffold` | `/db-modeler` | `/api-builder` | `/ui-builder` | `/web-assets` | `/qa-verifier`
 - **Depende de:** Ninguna
+- **Cubre:** CA-1, B2
 - **Archivos:** `ruta/exacta.ts`, `ruta/exacta.spec.ts`
 - **Especificación (contratos y firmas):**
   - [Nombres exactos de tipos, esquemas Zod, métodos o tablas]

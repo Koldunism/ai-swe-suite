@@ -15,6 +15,19 @@ disallowed-tools: "Edit, Write, NotebookEdit"
 ## Ley de Hierro
 **Nunca diagnostiques un error de producción a ciegas ni mezcles triaje con parcheo impulsivo.** Primero se mide el impacto real en usuarios y la salud de ingesta, luego se mapea al símbolo exacto en el repositorio con evidencia, y se cierra convirtiendo el incidente en un Issue priorizado + esqueleto de test reproducible para `/systematic-debug`.
 
+## Contener antes de diagnosticar
+En cuanto haya indicios de un `P0`, o de un `P1` que sigue creciendo, **interrumpe el protocolo** y propone cómo parar el daño. No hace falta conocer la causa para contener:
+
+1. **Confirma en pocos minutos** que es real (usuarios afectados, inicio, ¿coincide con un deploy?) y guarda la evidencia que la contención pueda borrar: SHA desplegado, error exacto y hora.
+2. **Propón la medida más reversible** que corte el daño, indicando qué detiene, qué deja sin funcionar y cómo se deshace:
+   - volver al despliegue anterior (el usuario invoca `/ship-release rollback`), tras comprobar que la versión anterior es compatible con las migraciones ya aplicadas;
+   - apagar la función con su *feature flag* o cerrar la ruta afectada;
+   - rotar la credencial expuesta o cerrar las sesiones comprometidas.
+3. **La ejecuta o confirma el usuario.** Este skill sigue siendo de solo lectura.
+4. **Comprueba con datos** que el daño paró. Contenido no es resuelto: continúa con los 4 pasos.
+
+Si no hay forma segura de contener (por ejemplo, el rollback corrompería datos), dilo y explica por qué.
+
 ## Protocolo de Ejecución (4 Pasos)
 
 ### Paso 1: Barrido de Errores y Salud de Ingesta (PostHog MCP Read-Only)
@@ -42,14 +55,18 @@ Para el incidente prioritario seleccionado:
 2. Presenta el **Reporte de Triaje** con:
    - Impacto exacto (usuarios afectados, ocurrencias, primera y última aparición, enlace directo a PostHog).
    - Archivo y símbolo sospechoso (`archivo:línea`) + último commit que lo tocó.
+   - **Confianza en la causa:** `Probable` (la evidencia encaja y descartaste al menos una alternativa: di cuál) o `Hipótesis` (encaja, sin descartar otras), y qué dato la confirmaría. Aquí nunca es `Demostrada`: eso exige reproducirla en `/systematic-debug`. Que un commit sea reciente no prueba que sea el culpable.
+   - **Contención:** medida aplicada y comprobada, propuesta, o no necesaria.
    - **Borrador del test de regresión** (archivo `*.spec.ts` sugerido + caso *Given-When-Then* exacto que reproducirá el fallo).
-3. Pregunta al usuario si desea crear el Issue en GitHub. Solo tras confirmación, ejecuta `gh issue create` con etiquetas de prioridad y entrega el enlace para arrancar `/systematic-debug` en una sesión limpia.
+3. **Fallo de seguridad aún explotable:** si el repositorio es público (`gh repo view --json visibility`; en la duda, trátalo como público), no lo escribas en Issues, PR, commits ni `docs/`. Propón un aviso privado (*New draft security advisory* en la pestaña de seguridad de GitHub) y publica los detalles solo con producción ya corregida.
+4. En los demás casos, pregunta al usuario si desea crear el Issue en GitHub. Solo tras confirmación, ejecuta `gh issue create` con etiquetas de prioridad y entrega el enlace para arrancar `/systematic-debug` en una sesión limpia.
 
 ## Tabla Anti-Racionalización
 
 | Excusa común | Realidad / Regla obligatoria |
 | :--- | :--- |
 | "El error se ve obvio en el stack trace, lo arreglo directo acá mismo." | Mezclar triaje con implementación salta la priorización, pierde la trazabilidad del incidente y omite revisar si hay otros errores P0 más graves o fallos de ingesta. |
+| "Primero encuentro la causa y luego decido si revertir." | Cada minuto de diagnóstico lo pagan los usuarios. Contén, guarda la evidencia y diagnostica después. |
 | "Hay 400 errores de una sola IP; es P0 urgente." | Prioriza siempre por **usuarios únicos afectados** y criticidad del flujo (Auth/Pagos/Core), no por ruido bruto de un bot o crawler. |
 | "Los source maps no están subidos, así que adivino qué función falló." | No adivines sobre chunks minificados sin evidencia. Reporta la falta de source maps como `[P1]` y acota por endpoint, release SHA y logs correlacionados. |
 

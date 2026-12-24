@@ -55,7 +55,7 @@ gh auth login
      }
      ```
    - Si no lo instalas, los skills recurren a `Grep`/`Glob` y al subagente `Explore`.
-2. **`Context7`**: se ejecuta bajo demanda vía `cmd /c npx` (lo registra `sync-global.ps1`).
+2. **`Context7`**: se ejecuta bajo demanda con `npx` y versión fijada, sin `cmd /c` (lo registra `sync-global.ps1`). Para actualizarlo, cambia la versión en `global\mcp.user.json` y vuelve a registrarlo con `.\scripts\sync-global.ps1 -Force`, que reemplaza **todos** los MCP de usuario de la suite (sin `-Force` se respeta lo ya registrado).
 3. **`context-mode`**: se instala como **plugin** de Claude Code (lo hace `sync-global.ps1`; manual: `claude plugin marketplace add mksglu/context-mode` + `claude plugin install context-mode@context-mode`).
 4. **`vtracer`** (opcional, fase `/web-assets`): binario Windows de `visioncortex/vtracer` en `%USERPROFILE%\.local\bin\vtracer.exe` (o `cargo install vtracer`).
 5. **CLIs de despliegue y seguridad** (fases 6–7): `winget install AquaSecurity.Trivy`, `pnpm add -g wrangler`, `pnpm add -g @railway/cli` (solo Perfil Monorepo).
@@ -84,8 +84,8 @@ Luego audita la suite:
 
 Debes ver:
 - Memoria siempre cargada muy por debajo de 6,000 tokens (`[SALUDABLE]`).
-- 7 reglas en `[OK]` (1 siempre activa + 6 por `paths:`).
-- Los **18 `SKILL.md`** en `[OK]` (frontmatter válido, `name` == carpeta, enlaces locales existentes, sin referencias heredadas).
+- 8 reglas en `[OK]` (1 siempre activa + 7 por `paths:`).
+- Los **21 `SKILL.md`** en `[OK]` (frontmatter válido, `name` == carpeta, enlaces locales existentes, sin referencias heredadas).
 - Informe de `AgentShield` revisado. Devuelve exit code distinto de 0 ante cualquier hallazgo, y `audit-suite` lo muestra como advertencia. Revisa los CRITICAL/HIGH: los de tipo *Missing prompt defense* son heurísticos (buscan frases en inglés y marcan cada regla por separado), y las defensas reales están en la sección 5 de `global/CLAUDE.md`.
 
 ---
@@ -119,8 +119,8 @@ Debes ver:
 ```
 Comprueba que `C:\dev\smoke-test-app` contiene:
 - `AGENTS.md` (constitución del proyecto) y `CLAUDE.md` (importa `@AGENTS.md` + notas de Claude Code)
-- `.claude\rules\` (5 reglas en Perfil MVP; 6 en Monorepo; +1 con `-IncludeMongo`)
-- `.claude\skills\` (18 carpetas con `SKILL.md`, cada una con sus `assets/`, `references/` y `scripts/`)
+- `.claude\rules\` (6 reglas en Perfil MVP; 7 en Monorepo; +1 con `-IncludeMongo`)
+- `.claude\skills\` (21 carpetas con `SKILL.md`, cada una con sus `assets/`, `references/` y `scripts/`)
 - `.mcp.json`, `.claude\settings.json` (permisos versionados para Bash y PowerShell: deniega la herramienta `Read` sobre `.env*`, `.dev.vars` y claves en cualquier subcarpeta, y `Get-Content` de esos archivos en PowerShell, y los comandos `git push --force`, `drizzle-kit push`, `ssh`; pide confirmación en push, merge, migraciones, `Remove-Item` y deploys de `wrangler`/`railway` (también vía `npx`, `pnpm exec` y `pnpm dlx`). Es una barrera de permisos, no un sandbox: un comando de shell arbitrario aún podría leer `.env`; para aislamiento a nivel de SO activa el sandbox de Claude Code) y `.claude\settings.local.json`
 - `lefthook.yml`, `infra\docker-compose.dev.yml`, `.github\workflows\ci.yml`
 
@@ -131,7 +131,7 @@ Comprueba que `C:\dev\smoke-test-app` contiene:
 cd C:\dev\smoke-test-app
 claude
 ```
-1. **Descubrimiento de skills:** `/skills` → deben listarse los 18. Aprueba los MCP de `.mcp.json` cuando Claude Code lo pida.
+1. **Descubrimiento de skills:** `/skills` → deben listarse los 21. Aprueba los MCP de `.mcp.json` cuando Claude Code lo pida.
 2. **Criterio crítico (`/idea-forge`):**
    `/idea-forge Quiero hacer un SaaS de gestion de facturas para freelancers en España`
    - *Esperado:* corre en Opus (frontmatter), no halaga ni escribe código; hace 1–2 preguntas de *The Mom Test* / *Shape Up* antes de redactar `docs/01-discovery/idea-brief.md` desde `assets/idea-brief.template.md`.
@@ -159,11 +159,11 @@ claude
 | 3. UX & Assets | `/ux-system` → `/web-assets` | `Opus` / `Sonnet` (fijados) | Tras cerrar `DESIGN.md` y assets |
 | 4. Arquitectura | `/arch-blueprint` | `Opus` (fijado) | Tras la auditoría cruzada con 0 críticos |
 | 5. Implementación | `/db-modeler`, `/api-builder`, `/ui-builder`, `/systematic-debug` | Según etiqueta `[Opus]`/`[Sonnet]` de la tarea (`/model`) | **Después de cada tarea atómica** (previo `/session-handoff`) |
-| 6. QA & Auditoría | `/qa-verifier` → `/code-auditor` → `/sec-shield` | `Sonnet` / `Opus` | `/code-auditor` ya corre en subagente aislado |
+| 6. QA & Auditoría | `/qa-verifier` → `/code-auditor` → `/sec-shield` → `/open-pr` | `Sonnet` / `Opus` | Los tres primeros corren en subagentes aislados |
 | 7. Deploy & Prod | `/ship-release` (solo manual) → `/prod-triage` | Sesión / `Opus` | Tras confirmar smoke test post-deploy |
 
 ### Cómo propagar mejoras de la suite a tus proyectos
-Edita reglas y skills **siempre en `C:\dev\ai-swe-suite`**, corre `.\scripts\audit-suite.ps1` y propaga con:
+Edita reglas y skills **siempre en `C:\dev\ai-swe-suite`**, corre `.\scripts\audit-suite.ps1` (y `node --test "tests/*.test.mjs"` si tocaste los scripts de `qa-verifier`) y propaga con:
 ```powershell
 .\scripts\init-project.ps1 -TargetPath "C:\dev\mi-producto" -RefreshSuiteOnly
 ```
