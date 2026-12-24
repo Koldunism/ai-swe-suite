@@ -1,7 +1,7 @@
 ---
 name: ship-release
 description: "Usar cuando un Pull Request o release ya pasó QA, auditoría de código y seguridad y se necesita preparar o ejecutar un despliegue seguro a producción: validar variables de entorno, correr migraciones Neon sin pérdida de datos, construir/desplegar a Cloudflare Pages/Workers o Railway Docker, subir source maps a PostHog y verificar con smoke tests y plan de rollback."
-argument-hint: "[vX.Y.Z]"
+argument-hint: "[vX.Y.Z | rollback]"
 disable-model-invocation: true
 ---
 
@@ -87,6 +87,14 @@ Una vez activo el despliegue, ejecuta en PowerShell contra la URL real de produc
 2. Verificar presencia de headers de seguridad (`Strict-Transport-Security`, `X-Content-Type-Options`, `Content-Security-Policy`, `Referrer-Policy`).
 3. Verificar que una ruta privada devuelva `401`/`302` sin sesión (confirmando que Auth está activa en producción).
 4. Etiquetar release en Git si corresponde (`git tag -a vX.Y.Z -m "..."`).
+
+## Modo rollback (`/ship-release rollback`)
+Para contener un incidente. **No pasa por los Pasos 1 a 5:** vuelve a una versión que ya estuvo en producción, así que no exige aprobaciones, árbol limpio ni sincronizar con `main`.
+1. Identifica la versión activa y la anterior sana (Cloudflare: `wrangler deployments list`; en Railway u otra plataforma, su lista de despliegues).
+2. Comprueba si entre ambas hubo migraciones y si el código anterior funciona con el esquema actual. Si no, dilo: volver puede empeorar el daño.
+3. Muestra versión de destino, qué se pierde y cómo deshacerlo. **Espera un sí explícito.**
+4. Ejecuta (Cloudflare: `wrangler rollback <version-id>`; en otras, su opción de rollback o redeploy) y corre el *smoke test* del Paso 6.
+5. Avisa de que `main` sigue teniendo el código defectuoso: hasta revertirlo o corregirlo, el próximo deploy lo vuelve a publicar.
 
 ## Tabla Anti-Racionalización
 

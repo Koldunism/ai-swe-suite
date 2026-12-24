@@ -62,11 +62,14 @@ async function runOnce(jobFile) {
   const modules = vitest.state.getTestModules();
   const cases = modules.flatMap((module) => [...module.children.allTests()]);
   const count = (state) => cases.filter((test) => test.result().state === state).length;
+  const failures = cases.flatMap((test) => test.result().errors ?? []);
   const errors = [...modules.flatMap((module) => module.errors()), ...vitest.state.getUnhandledErrors()];
   const result = {
     loaded,
     passed: count("passed"),
     failed: count("failed"),
+    failure: failures[0] ? String(failures[0].message ?? "").split("\n")[0].slice(0, 120) : null,
+    onlyReferenceErrors: failures.length > 0 && failures.every((error) => error.name === "ReferenceError"),
     error: errors[0] ? String(errors[0].message ?? errors[0]).split("\n")[0] : null,
   };
   writeFileSync(resultFile, JSON.stringify(result));
@@ -130,7 +133,8 @@ function baselineProblem(base) {
 function judge(result) {
   if (result.timeout) return "DETECTADA (no termina)";
   if (!result.crash && !result.loaded) return "INVÁLIDA (Vitest no cargó el código roto)";
-  if (result.failed) return `DETECTADA (${result.failed} fallan)`;
+  if (result.failed && result.onlyReferenceErrors) return `INVÁLIDA (la rotura usa algo que no existe: ${result.failure})`;
+  if (result.failed) return `DETECTADA (${result.failed} fallan: ${result.failure})`;
   if (result.crash || result.error || !result.passed) return `INVÁLIDA (${result.crash ?? result.error ?? "ningún test llegó a ejecutarse"})`;
   return "SOBREVIVE";
 }

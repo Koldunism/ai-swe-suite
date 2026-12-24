@@ -40,6 +40,7 @@ disallowed-tools: "Edit, Write, NotebookEdit"
    git status --short
    git diff --stat <rango>
    git diff <rango>
+   git rev-parse HEAD
    ```
    *(Si aún no hay commits en rama, usar `git diff` + `git diff --cached`.)*
 
@@ -99,7 +100,9 @@ Clasifica cada hallazgo con severidad estricta (solo reporta hallazgos reales co
 ```
 
 Si el veredicto no es `CAMBIOS REQUERIDOS`, termina con esta línea para que la sesión principal registre qué código se aprobó (este skill no escribe en disco):
-`Registrar aprobación: node .claude/skills/qa-verifier/scripts/approvals.mjs save audit`
+`Registrar aprobación: node "${CLAUDE_SKILL_DIR}/../qa-verifier/scripts/approvals.mjs" save audit <salida de git rev-parse HEAD>`
+
+La aprobación vale solo para ese commit: el script se niega si el código cambió después. Si `git status --short` muestra cambios sin commitear, no la ofrezcas: di qué archivos quedaron fuera del diff y pide commitearlos y repetir la auditoría.
 
 ## Tabla Anti-Racionalización
 

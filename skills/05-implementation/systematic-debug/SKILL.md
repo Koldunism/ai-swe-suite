@@ -12,7 +12,7 @@ model: opus
 - **Referencia bajo demanda:** Leer [`references/root-cause-and-defense.md`](references/root-cause-and-defense.md) cuando el origen del dato corrupto esté varios niveles arriba del punto de fallo o ante bugs intermitentes (*flaky*).
 
 ## Ley de Hierro
-**PROHIBIDO proponer o escribir cualquier fix antes de demostrar con evidencia la causa raíz exacta.** Arreglar síntomas en el lugar donde explotan esparce bugs ocultos por todo el sistema.
+**PROHIBIDO proponer o escribir cualquier fix antes de demostrar con evidencia la causa raíz exacta.** Arreglar síntomas en el lugar donde explotan esparce bugs ocultos por todo el sistema. Única excepción: un fix `Probable` (Fase 3) que el usuario acepta de forma explícita.
 
 ## Protocolo en 4 Fases Bloqueantes
 
@@ -42,6 +42,8 @@ model: opus
    "Coincide en el tiempo con ese commit" y "el error desapareció" no demuestran una causa.
 
 ### Fase 4: Implementación con Test de Regresión (Rojo → Verde)
+**Con un fix `Probable` aceptado** no hay fallo reproducido, así que no finjas un test rojo del incidente. En su lugar: (a) un test que falle sin el fix y cubra la condición concreta que cambias, (b) un registro o métrica que permita ver si el fallo vuelve, y (c) qué dato y en qué plazo confirmaría o desmentiría la causa.
+
 1. **Escribe primero el test más pequeño posible que reproduce el bug** y ejecútalo para verlo **FALLAR** exactamente con el error investigado.
 2. **Aplica un único fix quirúrgico en la causa raíz** (cero refactors "de paso", cero mejoras cosméticas mezcladas).
 3. Si el bug atravesó varias capas sin ser detectado, añade validación defensiva en la frontera de entrada (*Defense-in-Depth*, ver referencia).
@@ -63,4 +65,4 @@ Si tras **3 intentos de fix** el bug persiste, o cada arreglo destapa un fallo i
 | "Un intento más y seguro sale (intento #4)." | Violar la regla de los 3 fallos quema cuota y destruye el árbol de trabajo. Escala al humano. |
 
 ## Verification-Before-Completion Gate
-Confirma en tu cierre: (1) causa raíz con archivo, línea y nivel de confianza (`Demostrada`, salvo que el usuario aceptara un fix `Probable`: entonces di qué queda por vigilar), (2) test de regresión visto fallar antes y pasar después, (3) limpieza de logs temporales de diagnóstico (`git diff`), y (4) suite relevante + `pnpm typecheck` con `exit code 0`.
+Confirma en tu cierre: (1) causa raíz con archivo, línea y nivel de confianza (`Demostrada`, salvo que el usuario aceptara un fix `Probable`: entonces di qué queda por vigilar), (2) test de regresión visto fallar antes y pasar después (en un fix `Probable`, los tres puntos de la Fase 4), (3) limpieza de logs temporales de diagnóstico (`git diff`), y (4) suite relevante + `pnpm typecheck` con `exit code 0`.

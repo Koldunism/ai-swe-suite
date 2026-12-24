@@ -95,7 +95,7 @@ Encontradas: N = filas N + descartadas N (motivo)
 1. **`[CRÍTICO]` — Título (`archivo:línea`):** Descripción del vector + remediación exacta.
 ```
 
-`SEGURO PARA DEPLOY` exige cero puertas **Abiertas** o **Sin revisar**.
+`SEGURO PARA DEPLOY` exige cero puertas **Abiertas** o **Sin revisar** y todos los escáneres ejecutados sobre este código, aquí o en el CI de este mismo commit (cita el run). Con uno en `NO EJECUTADO`, el estado es `BLOQUEADO POR SEGURIDAD` hasta ejecutarlo.
 
 Antes de proponer dónde registrar un hallazgo explotable, lee [`references/vulnerability-disclosure.md`](references/vulnerability-disclosure.md): en un repositorio público nunca va a un Issue.
 

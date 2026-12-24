@@ -20,7 +20,7 @@ En cuanto haya indicios de un `P0`, o de un `P1` que sigue creciendo, **interrum
 
 1. **Confirma en pocos minutos** que es real (usuarios afectados, inicio, ¿coincide con un deploy?) y guarda la evidencia que la contención pueda borrar: SHA desplegado, error exacto y hora.
 2. **Propón la medida más reversible** que corte el daño, indicando qué detiene, qué deja sin funcionar y cómo se deshace:
-   - volver al despliegue anterior (`/ship-release`), tras comprobar que la versión anterior es compatible con las migraciones ya aplicadas;
+   - volver al despliegue anterior (el usuario invoca `/ship-release rollback`), tras comprobar que la versión anterior es compatible con las migraciones ya aplicadas;
    - apagar la función con su *feature flag* o cerrar la ruta afectada;
    - rotar la credencial expuesta o cerrar las sesiones comprometidas.
 3. **La ejecuta o confirma el usuario.** Este skill sigue siendo de solo lectura.

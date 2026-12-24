@@ -2,11 +2,14 @@
 /*
  * Registra qué código aprobó cada compuerta y comprueba que el actual siga siendo el mismo.
  *
- *   node approvals.mjs save <qa|audit|security>            al aprobar
+ *   node approvals.mjs save <qa|security>                  al aprobar, desde la propia compuerta
+ *   node approvals.mjs save audit <SHA completo auditado>  la auditoría no escribe: la registra otra sesión
  *   node approvals.mjs check <qa|audit|security> [...]     antes del PR o del despliegue
  *
  * Compara contenido, no commits: commitear no invalida una aprobación; cambiar una línea, sí. Incluye los
  * cambios sin commitear y los archivos nuevos, respeta .gitignore e ignora el handoff de sesión (docs/HANDOFF.md).
+ *
+ * "audit" exige el commit que leyó el auditor y se niega si el código actual ya no es ese.
  *
  * El registro queda dentro de .git: es local, no se versiona y no viaja a otro clon. Es una ayuda contra
  * descuidos, no un control de seguridad: quien puede escribir en el repositorio puede escribir el registro.
@@ -23,9 +26,11 @@ const IGNORED = [":(exclude)docs/HANDOFF.md", ":(exclude)docs/handoffs"];
 const SENSITIVE = /(^|\/)(\.env(\.(?!example$)[^/]+)?|\.dev\.vars|[^/]+\.(pem|key|p12))$/i;
 const KEEP = 20;
 
-const [action, ...gates] = process.argv.slice(2);
-if (!["save", "check"].includes(action) || !gates.length || gates.some((gate) => !GATES.includes(gate)) || (action === "save" && gates.length > 1)) {
-  console.error("uso: approvals.mjs save <qa|audit|security>  |  approvals.mjs check <qa|audit|security> [...]");
+const [action, ...rest] = process.argv.slice(2);
+const reviewed = action === "save" && rest[0] === "audit" ? rest[1] : null;
+const gates = reviewed ? [rest[0], ...rest.slice(2)] : rest;
+if (!["save", "check"].includes(action) || !gates.length || gates.some((gate) => !GATES.includes(gate)) || (action === "save" && (gates.length > 1 || (gates[0] === "audit" && !/^[0-9a-f]{40}$/.test(reviewed ?? ""))))) {
+  console.error("uso: approvals.mjs save <qa|security>  |  approvals.mjs save audit <commit auditado>  |  approvals.mjs check <qa|audit|security> [...]");
   process.exit(2);
 }
 
@@ -43,7 +48,8 @@ try {
   const store = join(resolve(root, git(["rev-parse", "--git-common-dir"])), "ai-swe-approvals.json");
   const approvals = existsSync(store) ? JSON.parse(readFileSync(store, "utf8")) : {};
   const tree = snapshot();
-  if (action === "save") save(store, approvals, tree, gates[0]);
+  if (action === "save" && (!reviewed || isReviewed(tree))) save(store, approvals, tree, gates[0]);
+  else if (action === "save") process.exitCode = 1;
   else process.exitCode = gates.map((gate) => check(approvals[gate] ?? [], tree, gate)).every(Boolean) ? 0 : 1;
 } catch (error) {
   console.error(`ERROR: ${String(error.stderr || error.message).trim().split("\n")[0]}`);
@@ -64,6 +70,16 @@ function snapshot() {
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
+}
+
+/** El código actual es exactamente el del commit que leyó el auditor. */
+function isReviewed(tree) {
+  const commit = git(["rev-parse", "--verify", "--end-of-options", `${reviewed}^{commit}`]);
+  const files = changes(commit, tree);
+  if (files?.length === 0) return true;
+  console.log(`[NO REGISTRADA] audit: el código actual no es el auditado (${commit.slice(0, 10)}). Repite la auditoría.`);
+  for (const file of (files ?? []).slice(0, 40)) console.log(`  ${file.replace("\t", "  ")}`);
+  return false;
 }
 
 function save(store, approvals, tree, gate) {

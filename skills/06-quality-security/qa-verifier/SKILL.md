@@ -23,10 +23,10 @@ background: false
 ## Protocolo de Ejecución (8 Pasos Secuenciales)
 
 ### Paso 1: Alcance de la verificación
-1. Identifica la rama actual y los archivos afectados en PowerShell:
+1. Identifica la rama actual y los archivos afectados en PowerShell (sin rama base en el pedido, usa la rama por defecto del repositorio):
    ```powershell
    git status --short
-   git diff --stat main...HEAD
+   git diff --stat <rama-base>...HEAD
    ```
 2. Lee la historia en `docs/04-specs/stories/` y haz la **lista de lo prometido**: una fila por criterio (`CA-n`), por cada uno de los 6 bordes (`B1`–`B6`) y por cada mensaje exacto. Si un criterio nombra varias acciones ("crear, editar o borrar"), cada una es una fila: ahí se esconden los olvidos. Si la historia no numera, numera en orden y decláralo.
 3. **Manda la historia**, no el plan ni los tests: pueden haberla entendido mal. Si es ambigua, no elijas: anota las dos lecturas y qué hace hoy el código. Si no hay historia, verifica contra lo que dicen los commits y decláralo.
