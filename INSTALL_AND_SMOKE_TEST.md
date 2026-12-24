@@ -163,7 +163,7 @@ claude
 | 7. Deploy & Prod | `/ship-release` (solo manual) → `/prod-triage` | Sesión / `Opus` | Tras confirmar smoke test post-deploy |
 
 ### Cómo propagar mejoras de la suite a tus proyectos
-Edita reglas y skills **siempre en `C:\dev\ai-swe-suite`**, corre `.\scripts\audit-suite.ps1` (y `node --test tests/` si tocaste los scripts de `qa-verifier`) y propaga con:
+Edita reglas y skills **siempre en `C:\dev\ai-swe-suite`**, corre `.\scripts\audit-suite.ps1` (y `node --test "tests/*.test.mjs"` si tocaste los scripts de `qa-verifier`) y propaga con:
 ```powershell
 .\scripts\init-project.ps1 -TargetPath "C:\dev\mi-producto" -RefreshSuiteOnly
 ```

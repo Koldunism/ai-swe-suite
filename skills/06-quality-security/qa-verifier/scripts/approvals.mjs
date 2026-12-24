@@ -17,7 +17,7 @@
  * Salida 0: todo aprobado y sin cambios. 1: falta una aprobación o el código cambió. 2: no se pudo comprobar.
  */
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -64,7 +64,12 @@ function snapshot() {
   try {
     const index = join(folder, "index");
     const current = resolve(root, git(["rev-parse", "--git-path", "index"]));
-    if (existsSync(current)) copyFileSync(current, index);
+    if (existsSync(current)) {
+      const { atime, mtime } = statSync(current);
+      copyFileSync(current, index);
+      // Git relee los archivos tan recientes como el índice: con una fecha nueva daría por iguales cambios que no lo son.
+      utimesSync(index, atime, mtime);
+    }
     git(["add", "--all"], { GIT_INDEX_FILE: index });
     return git(["write-tree"], { GIT_INDEX_FILE: index });
   } finally {
