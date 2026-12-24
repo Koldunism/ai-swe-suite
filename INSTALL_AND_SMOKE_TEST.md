@@ -119,7 +119,7 @@ Debes ver:
 ```
 Comprueba que `C:\dev\smoke-test-app` contiene:
 - `AGENTS.md` (constitución del proyecto) y `CLAUDE.md` (importa `@AGENTS.md` + notas de Claude Code)
-- `.claude\rules\` (5 reglas en Perfil MVP; 6 en Monorepo; +1 con `-IncludeMongo`)
+- `.claude\rules\` (6 reglas en Perfil MVP; 7 en Monorepo; +1 con `-IncludeMongo`)
 - `.claude\skills\` (21 carpetas con `SKILL.md`, cada una con sus `assets/`, `references/` y `scripts/`)
 - `.mcp.json`, `.claude\settings.json` (permisos versionados para Bash y PowerShell: deniega la herramienta `Read` sobre `.env*`, `.dev.vars` y claves en cualquier subcarpeta, y `Get-Content` de esos archivos en PowerShell, y los comandos `git push --force`, `drizzle-kit push`, `ssh`; pide confirmación en push, merge, migraciones, `Remove-Item` y deploys de `wrangler`/`railway` (también vía `npx`, `pnpm exec` y `pnpm dlx`). Es una barrera de permisos, no un sandbox: un comando de shell arbitrario aún podría leer `.env`; para aislamiento a nivel de SO activa el sandbox de Claude Code) y `.claude\settings.local.json`
 - `lefthook.yml`, `infra\docker-compose.dev.yml`, `.github\workflows\ci.yml`

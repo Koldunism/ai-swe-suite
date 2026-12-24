@@ -103,7 +103,7 @@ Completa cada fila de la lista del Paso 1 con la evidencia más fuerte disponibl
 Busca también lo que **falta**: una acción de la lista que no usa la regla nueva, el servidor cuando la pantalla no envía lo esperado, los datos que ya existían y al menos un caso que **no** debía cambiar. Un fallo que ya ocurre en la rama base se informa aparte y no se atribuye al cambio.
 
 **Dictamen:**
-- **BLOQUEADO:** una compuerta en rojo, algo prometido que falta o difiere, o una **regla crítica** (Paso 3) sin un test que la proteja en código que este cambio escribió o modificó.
+- **BLOQUEADO:** una compuerta en rojo o que aplica y no se pudo ejecutar, algo prometido que falta o difiere, un criterio "Sin comprobar" que podías ejecutar tú (ejecútalo antes de dictaminar), o una **regla crítica** (Paso 3) sin un test que la proteja en código que este cambio escribió o modificó.
 - **APTO CON PENDIENTES:** nada bloquea, pero algo solo puede comprobarlo una persona (con sus pasos) o falta un test de algo no crítico (va en "Tests recomendados").
 - **APTO:** cada fila tiene evidencia "Ejecutado" o "Test que protege" y no queda nada pendiente.
 
