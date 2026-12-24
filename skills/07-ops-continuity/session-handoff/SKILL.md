@@ -36,7 +36,7 @@ Edita `docs/HANDOFF.md` reemplazando todos los marcadores `[COMPLETAR]` con info
 2. **Completado y verificado:** Lista exacta con comandos ejecutados y confirmados en verde.
 3. **Decisiones tomadas y su "por qué":** Crucial para que el próximo agente no deshaga decisiones válidas ni reabra debates cerrados.
 4. **Enfoques probados que FALLARON (Dead Ends):** Evita quemar tokens repitiendo hipótesis ya descartadas.
-5. **Estado de bloqueos / riesgos abiertos:** Qué quedó a medias, migraciones pendientes, env vars faltantes o fallos conocidos.
+5. **Estado de bloqueos / riesgos abiertos:** Qué quedó a medias, migraciones pendientes, env vars faltantes o fallos conocidos. En un repositorio público, un fallo de seguridad aún explotable no se describe aquí: escribe solo "ver aviso privado".
 6. **Siguientes 1 a 3 pasos exactos:** Cada paso con ruta de archivo exacta, skill recomendado (`/api-builder`, `/ui-builder`, etc.) y modelo sugerido (`[Opus]` o `[Sonnet]`).
 
 ### Paso 3: Validación determinista (Cero TODOs y Cero Secretos)

@@ -26,8 +26,8 @@ Suite personal de ingeniería de software **AI-First** para **Claude Code** en *
 | Mecánicos (`project-scaffold`, `web-assets`, `qa-verifier`, `session-handoff`) | `model: sonnet` |
 | Mixtos (`api-builder`, `ui-builder`, `ship-release`) | heredan el modelo de la sesión |
 | `qa-verifier` | `context: fork` + `background: false` (quien implementa no certifica su propio trabajo; conserva el navegador) |
-| `code-auditor` | `context: fork` (subagente aislado, sin sesgo de la sesión implementadora) + `disallowed-tools` de escritura |
-| `sec-shield`, `prod-triage` | `disallowed-tools: Edit, Write, NotebookEdit` (solo lectura) |
+| `code-auditor`, `sec-shield` | `context: fork` (subagente aislado, sin sesgo de la sesión implementadora) + `disallowed-tools` de escritura |
+| `prod-triage` | `disallowed-tools: Edit, Write, NotebookEdit` (solo lectura) |
 | `ship-release` | `disable-model-invocation: true` (solo manual: Claude nunca despliega por iniciativa propia) |
 
 > Estos campos son específicos de Claude Code. Para subir un skill a claude.ai o a la Skills API, deja solo `name`, `description`, `license`, `compatibility`, `metadata` y `allowed-tools`.

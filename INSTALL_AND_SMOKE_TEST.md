@@ -159,7 +159,7 @@ claude
 | 3. UX & Assets | `/ux-system` → `/web-assets` | `Opus` / `Sonnet` (fijados) | Tras cerrar `DESIGN.md` y assets |
 | 4. Arquitectura | `/arch-blueprint` | `Opus` (fijado) | Tras la auditoría cruzada con 0 críticos |
 | 5. Implementación | `/db-modeler`, `/api-builder`, `/ui-builder`, `/systematic-debug` | Según etiqueta `[Opus]`/`[Sonnet]` de la tarea (`/model`) | **Después de cada tarea atómica** (previo `/session-handoff`) |
-| 6. QA & Auditoría | `/qa-verifier` → `/code-auditor` → `/sec-shield` | `Sonnet` / `Opus` | `/qa-verifier` y `/code-auditor` ya corren en subagentes aislados |
+| 6. QA & Auditoría | `/qa-verifier` → `/code-auditor` → `/sec-shield` | `Sonnet` / `Opus` | Los tres corren en subagentes aislados |
 | 7. Deploy & Prod | `/ship-release` (solo manual) → `/prod-triage` | Sesión / `Opus` | Tras confirmar smoke test post-deploy |
 
 ### Cómo propagar mejoras de la suite a tus proyectos

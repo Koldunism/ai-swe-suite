@@ -64,6 +64,7 @@ Lee [`references/ai-code-smells-and-review-rubric.md`](references/ai-code-smells
 Clasifica cada hallazgo con severidad estricta (solo reporta hallazgos reales con evidencia verificable; nunca inventes objeciones artificiales):
 - **`[BLOQUEANTE]`:** Impide el merge. Seguridad/IDOR, pérdida de datos, fuga RSC, violación grave de arquitectura, bug funcional probado, migración destructiva o falta de tests críticos.
 - **`[IMPORTANTE]`:** Corregir antes de cerrar la épica o registrar como Issue de deuda técnica. Queries N+1 moderadas, duplicación notable, falta de edge-case menor, acoplamiento evitable.
+- **Fallo explotable que ya está en producción:** no propongas un Issue; sigue [`vulnerability-disclosure.md`](../sec-shield/references/vulnerability-disclosure.md).
 - **`[MENOR]`:** Mejora opcional de claridad, naming o simplificación (no bloquea).
 
 ## Formato de Salida Obligatorio
